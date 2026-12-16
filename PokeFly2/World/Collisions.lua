@@ -118,6 +118,9 @@ function K.Effets(tag, sp, x, y, nx, ny, f)
     Poussiere(e, x, y, 3 * n, f)
     Son("doux")
     return
+  elseif tag == "lisiere" then
+    Poussiere(e, x, y, 3 * n, f)
+    Son("feuilles")
   else -- pierre : maisons, rochers, fontaine, puits, portail
     Eclats(e, x, y, 8, (3 + 6 * f) * n, f, "point", 2.4, 0.66, 0.65, 0.62, nx, ny)
     Poussiere(e, x, y, 3 * n, f, 0.8, 0.79, 0.77)
@@ -142,7 +145,9 @@ function K.MoveHero(dt)
   local id = col or "eau"
   local fresh = K.t - (K.seen[id] or -9) > 0.9
   K.seen[id] = K.t
-  if fresh then K.HeroHit(col and col.tag or (col and "pierre" or "eau"), col and col.sp, nx, ny, into) end
+  local tag = col and (col.tag or "pierre")
+  if not col then tag = e:Terrain(W3.x - nx * 14, W3.y - ny * 14) == 0 and "eau" or "lisiere" end
+  if fresh then K.HeroHit(tag, col and col.sp, nx, ny, into) end
 end
 
 function K.HeroHit(tag, sp, nx, ny, into)
@@ -267,7 +272,7 @@ end
 local function Free(e, x, y, yaw, dist)
   for i = 2, 12 do
     local d = dist * i / 12
-    if e:TallAt(x - sin(yaw) * d, y - cos(yaw) * d, 9) then return (i - 1.3) / 12 end
+    if e:TallAt(x - sin(yaw) * d, y - cos(yaw) * d, 12) then return max(0, (i - 1.6) / 12) end
   end
   return 1
 end
@@ -298,7 +303,7 @@ function K.CameraFree(yaw, dist, dt)
     local now = min(want, Free(e, W3.x, W3.y, yaw + K.camOff, dist))
     K.camK = K.camK + (now - K.camK) * (1 - exp(-(now < K.camK and 10 or 2.6) * dt))
   end
-  return max(0.3, K.camK), K.camOff
+  return max(0.16, K.camK), K.camOff
 end
 
 -- Tremblement des objets percutes

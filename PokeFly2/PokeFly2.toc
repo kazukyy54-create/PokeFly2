@@ -1,13 +1,15 @@
 ## Interface: 16001
 ## Title: PokeFly 2.0
-## Notes: Jeu Pokemon 3D complet en monde ouvert & combats (MoteurFly 4.5 + PokeFly V8) : 386 Pokemon 3D Gen 1 a Emeraude, 8 Mondes 3D lies aux zones de WoW, aventure Switch en 10 chapitres, 16 Arenes et 2 Ligues (Kanto & Hoenn), Sanctuaires Legendaires. Commandes : /pf2, /pokefly2
-## Version: 2.0
+## Notes: Jeu Pokemon 3D complet en monde ouvert & combats (MoteurFly 4.5 + PokeFly V8) : 386 Pokemon 3D Gen 1 a Emeraude, 18 villes (Kanto et Hoenn), 8 mondes sauvages lies aux zones de WoW, aventure Switch en 10 chapitres, 16 Arenes et 2 Ligues (Kanto & Hoenn), Sanctuaires Legendaires. Commandes : /pf2, /pokefly2
+## Version: 2.1
 ## OptionalDeps: PokeFly
 ## SavedVariables: PokeFly2DB
 ## SavedVariablesPerCharacter: PokeFly2CharDB
 
 Engine\Monde.lua
 Data\Retro.lua
+Data\Facades.lua
+Data\Villes.lua
 Engine\Moteur.lua
 Engine\Effets.lua
 Engine\Formes.lua
@@ -26,6 +28,8 @@ Core\Adventure.lua
 Core\Defis.lua
 
 World\Zones.lua
+World\Batiments.lua
+World\Villes.lua
 World\PokeAnim.lua
 World\World3D.lua
 World\Ambiance.lua

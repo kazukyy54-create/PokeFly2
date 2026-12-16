@@ -15,7 +15,7 @@ local V = {
 }
 ns.Vue = V
 
-local DIST = 900         -- recul : un teleobjectif garde des maisons presque sans fuite
+local DIST = 400000       -- recul : teleobjectif extreme, tout garde la meme taille du haut en bas de l'ecran
 local FOV = 0.82
 local ZMIN, ZMAX = 1.45, 3.60
 
@@ -64,10 +64,10 @@ local function Put(e, C, x, y, yaw, dist, k, tilt, ys, tp)
   C.hy = ys - h * k
   C.ox, C.oy = sin(yaw) * dist, cos(yaw) * dist
   C.x, C.y = (x - C.ox) % e.MAP, (y - C.oy) % e.MAP
-  C.zo, C.tp = max(0, dist - 148), tp
+  C.zo, C.tp, C.k1 = max(0, dist - 148), tp, tp >= 1 and k or nil
 end
 
-function V.Plain(C) C.fov, C.hy, C.zo, C.ox, C.oy, C.tp = FOV, nil, 0, 0, 0, 0 end
+function V.Plain(C) C.fov, C.hy, C.zo, C.ox, C.oy, C.tp, C.k1 = FOV, nil, 0, 0, 0, 0, nil end
 
 -- Melange la camera 3D deja posee dans C avec la vue de dessus centree sur (tx, ty).
 -- dist : distance de la camera 3D au point qu'elle regarde
@@ -85,16 +85,39 @@ function V.Blend(e, C, b, tx, ty, dist, yawTop)
   local fx, fy = C.x + sin(C.yaw) * dist, C.y + cos(C.yaw) * dist
   fx, fy = fx + e:Wrap(tx - fx) * s, fy + e:Wrap(ty - fy) * s
   local yaw = C.yaw + e:Turn(yawTop, C.yaw) * s
-  local d = exp(log(dist) + (log(DIST) - log(dist)) * s)
+  -- Le grand recul ne vient qu'a la fin, quand la camera plonge deja : avant, on verrait des kilometres d'herbe
+  local far = max(0, (s - 0.75) * 4)
+  local d = exp(log(dist) + (log(900) - log(dist)) * s + log(DIST / 900) * far * far)
   local kk = exp(log(k) + (log(V.zoom) - log(k)) * s)
   Put(e, C, fx, fy, yaw, d, kk, C.h / dist + (V.tilt - C.h / dist) * s, ys + (ysTop - ys) * s, s)
 end
 
 local SERVICE = { nurse = true, mart = true, gym = true, portal = true, league = true }
 
+-- Cale un point du monde sur la grille des vrais pixels de l'ecran (seulement camera en place, face a un axe)
+function V.Snap(e, x, y)
+  if V.b < 1 or V.yaw ~= V.yawT or V.zoom ~= V.zoomT or V.tilt ~= V.tiltT then return x, y end
+  local px = e:PixelSize()
+  local s, c = sin(V.yaw), cos(V.yaw)
+  local gu, gv = px / V.zoom, px / (V.zoom * V.tilt)
+  local u, v = x * c - y * s, x * s + y * c
+  u, v = floor(u / gu + 0.5) * gu, floor(v / gv + 0.5) * gv
+  return u * c + v * s, v * c - u * s
+end
+
+-- Position affichee du dresseur : un fremissement de moins d'un tiers d'unite (coince entre deux obstacles) est ignore
+function V.Hero(e)
+  local W3 = ns.World3D
+  if not V.hx or abs(e:Wrap(W3.x - V.hx)) > 0.35 or abs(e:Wrap(W3.y - V.hy)) > 0.35 then V.hx, V.hy = W3.x, W3.y end
+  return V.Snap(e, V.hx, V.hy)
+end
+
 function V.Focus(e)
   local W3 = ns.World3D
-  return W3.x + V.lx, W3.y + V.ly
+  -- Dresseur et avance de la camera cales separement : il reste parfaitement fixe a l'ecran
+  local x, y = V.Hero(e)
+  local lx, ly = V.Snap(e, V.lx, V.ly)
+  return x + lx, y + ly
 end
 
 -- Exploration : une image
@@ -102,7 +125,8 @@ function V.Update(dt)
   local W3 = ns.World3D
   local e = W3.e
   local want = V.On() and 1 or 0
-  V.b = want > V.b and min(1, V.b + dt / 1.05) or max(0, V.b - dt / 1.05)
+  if want > V.b then V.b = min(1, V.b + dt / 1.05)
+  elseif want < V.b then V.b = max(0, V.b - dt / 1.05) end -- arrivee : elle ne bouge plus du tout
   local k = 1 - exp(-9 * dt)
   V.zoom = V.zoom + (V.zoomT - V.zoom) * k
   if abs(V.zoomT - V.zoom) < 0.002 then V.zoom = V.zoomT end
@@ -111,9 +135,12 @@ function V.Update(dt)
   local off = e:Turn(V.yawT, V.yaw)
   V.yaw = abs(off) < 0.0008 and V.yawT or V.yaw + off * (1 - exp(-7 * dt))
   -- La camera devance un peu le dresseur quand il marche
-  local j = 1 - exp(-2.6 * dt)
-  V.lx = V.lx + ((W3.velX or 0) * 0.30 - V.lx) * j
-  V.ly = V.ly + ((W3.velY or 0) * 0.30 - V.ly) * j
+  -- Vitesse d'abord moyennee : les a-coups contre un obstacle ne remuent plus l'image
+  local j, f = 1 - exp(-2.6 * dt), 1 - exp(-5 * dt)
+  V.vx = (V.vx or 0) + ((W3.velX or 0) - (V.vx or 0)) * f
+  V.vy = (V.vy or 0) + ((W3.velY or 0) - (V.vy or 0)) * f
+  V.lx = V.lx + (V.vx * 0.30 - V.lx) * j
+  V.ly = V.ly + (V.vy * 0.30 - V.ly) * j
   if abs(V.lx) + abs(V.ly) < 0.02 then V.lx, V.ly = 0, 0 end
   -- Noms des sauvages : seulement ceux qui sont proches, sinon l'ecran se couvre de texte
   if V.b > 0.5 then
@@ -151,7 +178,7 @@ end
 -- Arrivee dans un monde : vue directement en place, face au nord
 function V.Enter()
   V.b = V.On() and 1 or 0
-  V.yaw, V.yawT, V.lx, V.ly = 0, 0, 0, 0
+  V.yaw, V.yawT, V.lx, V.ly, V.vx, V.vy = 0, 0, 0, 0, 0, 0
 end
 
 -- Combat : la camera descend de la vue de dessus vers la scene 3D

@@ -1,0 +1,3 @@
+-- Genere par pokefly-tests/villes/facades.py : facades dessinees pour les villes, memes images dans les deux styles
+local _, ns = ...
+for _, n in ipairs({ "v_centre", "v_centre_lum", "v_boutique", "v_boutique_lum", "v_arene", "v_arene_lum", "v_labo", "v_labo_lum", "v_musee", "v_musee_lum", "v_ecole", "v_ecole_lum", "v_dojo", "v_dojo_lum", "v_jeux", "v_jeux_lum", "v_maison_a", "v_maison_a_lum", "v_maison_b", "v_maison_b_lum", "v_maison_c", "v_maison_c_lum", "v_etage", "v_etage_lum", "v_rez", "v_rez_lum", "v_toit_plat", "v_ens_soin", "v_ens_bleu", "v_ens_arene", "v_palmier" }) do ns.RETRO[n] = true end

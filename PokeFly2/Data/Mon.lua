@@ -303,7 +303,7 @@ function M.NewProfile()
     pending = {},
     adv = {
       chapter = 1,
-      world = "plaines",
+      world = "bourgpalette",
       autoSync = true,
       trainers = {},
       chests = {},
@@ -312,7 +312,7 @@ function M.NewProfile()
       partnerUid = nil,
       pos = {},
       starterChosen = false,
-      visited = { plaines = true },
+      visited = { bourgpalette = true },
       quickCatch = 0,
     },
   }

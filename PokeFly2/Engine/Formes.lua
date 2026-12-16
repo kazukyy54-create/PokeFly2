@@ -134,7 +134,7 @@ function S.Plane(w, h, mat, horizontal, alt)
 end
 
 -- maison : murs a colombages
-function S.House(w, d, hw, hr, wall)
+function S.House(w, d, hw, hr, wall, front)
   local m = Mesh()
   m.convex = true
   local x, y = w / 2, d / 2
@@ -144,12 +144,42 @@ function S.House(w, d, hw, hr, wall)
   local k = 1 - hw / hr
   local function W(tex, uv) return { tex = tex, r = wall.r, g = wall.g, b = wall.b, lit = tex .. "_lum", uv = uv } end
   local low, tri = { 0, k, 1, k, 1, 1, 0, 1 }, { .5, 0, .5, 0, 1, k, 0, k }
-  F(m, A, B, b, a, W("f_devant"))
+  F(m, A, B, b, a, W(front or "f_devant"))
   F(m, C, D, e, c, W("f_arriere"))
   F(m, B, C, c, b, W("f_cote", low))
   F(m, D, A, a, e, W("f_cote", low))
   F(m, T, T, C, B, W("f_cote", tri))
   F(m, R, R, A, D, W("f_cote", tri))
+  return m
+end
+
+-- bloc a toit plat : facade au sud (floors : nombre d'etages de la texture), autres murs unis
+function S.Bloc(w, d, h, front, side, roof, h0, floors)
+  local m = Mesh()
+  m.convex = true
+  local x, y, z = w / 2, d / 2, h0 or 0
+  local a, b, c, e = V(m, -x, -y, z), V(m, x, -y, z), V(m, x, y, z), V(m, -x, y, z)
+  local A, B, C, D = V(m, -x, -y, h), V(m, x, -y, h), V(m, x, y, h), V(m, -x, y, h)
+  local up = h
+  if floors and floors > 1 then
+    -- Rez-de-chaussee avec l'entree, puis les etages
+    up = z + (h - z) / floors
+    local p, q = V(m, -x, -y, up), V(m, x, -y, up)
+    local fr, fg, fb = 0.5 + 0.5 * side.r, 0.5 + 0.5 * side.g, 0.5 + 0.5 * side.b -- teinte douce : les vitres restent claires
+    F(m, p, q, b, a, { tex = "v_rez", lit = "v_rez_lum", r = fr, g = fg, b = fb })
+    local low1, low2 = p, q
+    for i = 2, floors do
+      local z2 = z + (h - z) * i / floors
+      local p2, q2 = i == floors and A or V(m, -x, -y, z2), i == floors and B or V(m, x, -y, z2)
+      F(m, p2, q2, low2, low1, { tex = front, lit = front .. "_lum", r = fr, g = fg, b = fb })
+      low1, low2 = p2, q2
+    end
+  elseif front then F(m, A, B, b, a, { tex = front, lit = front .. "_lum", r = 1, g = 1, b = 1 })
+  else F(m, A, B, b, a, side) end
+  F(m, B, C, c, b, side)
+  F(m, C, D, e, c, side)
+  F(m, D, A, a, e, side)
+  HorizFace(m, D, C, B, A, roof or side, true)
   return m
 end
 

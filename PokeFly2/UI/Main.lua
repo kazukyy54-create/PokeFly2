@@ -33,6 +33,36 @@ function App.Toast(msg, dur)
   App.toastTimer = dur or 3.6
 end
 
+-- Boite de dialogue : le texte s'ecrit lettre par lettre, E passe a la suite
+function App.Dialogue(name, lines)
+  if not App.dialogBox then return end
+  if type(lines) == "string" then lines = { lines } end
+  App.dialog = { name = name, lines = lines, i = 1, n = 0, x = ns.World3D.x, y = ns.World3D.y }
+  App.dialogName:SetText(name)
+  App.dialogText:SetText("")
+  App.dialogBox:Show()
+  App.promptBox:Hide()
+end
+
+function App.DialogueNext()
+  local d = App.dialog
+  if not d then return end
+  if d.n < #d.lines[d.i] then d.n = #d.lines[d.i] App.dialogText:SetText(d.lines[d.i])
+  elseif d.i < #d.lines then d.i, d.n = d.i + 1, 0
+  else App.dialog = nil App.dialogBox:Hide() end
+end
+
+local function UpdateDialogue(dt)
+  local d, W3 = App.dialog, ns.World3D
+  if math.abs(W3.x - d.x) + math.abs(W3.y - d.y) > 70 then App.dialog = nil App.dialogBox:Hide() return end
+  local s = d.lines[d.i]
+  if d.n >= #s then return end
+  local n = math.min(#s, math.floor(d.n + math.max(1, dt * 60)))
+  while n < #s and s:byte(n + 1) >= 128 and s:byte(n + 1) < 192 do n = n + 1 end -- jamais au milieu d'un accent
+  d.n = n
+  App.dialogText:SetText(s:sub(1, n))
+end
+
 function App.BuildUI()
   if App.frame then return end
   local W = ns.Widgets
@@ -163,6 +193,19 @@ function App.BuildUI()
   prompt.t2:SetPoint("RIGHT", prompt, "RIGHT", -14, 0)
   prompt.k2 = W.Key(prompt, 28, "F")
   prompt.k2:SetPoint("RIGHT", prompt, "RIGHT", -134, 0)
+
+  local dlg = W.Panel(expHud, 640, 92, 0.05, 0.08, 0.15, 0.98, 1, 1, 1, 1)
+  dlg:SetPoint("BOTTOM", expHud, "BOTTOM", 0, 66)
+  dlg:Hide()
+  App.dialogBox = dlg
+  App.dialogName = W.Text(dlg, 14, "", 1, 0.84, 0.32)
+  App.dialogName:SetPoint("TOPLEFT", dlg, "TOPLEFT", 16, -10)
+  App.dialogText = W.Text(dlg, 16, "", 1, 1, 1)
+  App.dialogText:SetPoint("TOPLEFT", dlg, "TOPLEFT", 16, -32)
+  App.dialogText:SetWidth(566)
+  App.dialogText:SetJustifyH("LEFT")
+  local dk = W.Key(dlg, 26, "E")
+  dk:SetPoint("BOTTOMRIGHT", dlg, "BOTTOMRIGHT", -12, 10)
 
   -- Barre du bas : six menus, chacun avec sa touche. Les reglages sont ranges dans Options.
   local menus = {
@@ -300,7 +343,8 @@ function App.BuildUI()
     openWorlds = function() ns.Panels.Open("worlds") end,
     openDefis = function() ns.Panels.Open("defis") end,
     openAdventure = function() ns.Panels.Open("adventure") end,
-    travelWorld = function(wid) App.TravelTo(wid, false) end,
+    travelWorld = function(wid, from) App.TravelTo(wid, false, from) end,
+    dialogue = function(name, lines) App.Dialogue(name, lines) end,
     syncWoWZone = function(force) App.SyncWithWoWZone(force) end,
   }
 
@@ -393,7 +437,8 @@ function App.BuildUI()
         ns.World3D.keys[key] = true
         handled = true
       elseif key == "E" or key == "SPACE" then
-        if ns.World3D.nearest then
+        if App.dialog then App.DialogueNext()
+        elseif ns.World3D.nearest then
           ns.Adventure.Interact(ns.World3D.nearest, App.uiHooks)
           App.RefreshHUD()
         end
@@ -450,7 +495,7 @@ function App.BuildUI()
       ns.World3D.Ambient(dt)
     else
       ns.World3D.Update(dt)
-      App.UpdatePrompt()
+      if App.dialog then UpdateDialogue(dt) else App.UpdatePrompt() end
       ns.Vue.UpdateMap(dt)
       App.locTimer = (App.locTimer or 0) + dt
       if App.locTimer > 2 and App.locBase then
@@ -481,15 +526,17 @@ function App.UpdatePrompt()
   if ref.kind == "wild" then
     local info = ns.Roster[ref.mon.sp]
     txt = "[E] Combattre " .. (ref.mon.shiny and "|TInterface\\AddOns\\PokeFly2\\Media\\etoile_croix:14:14|t " or "") .. info.name .. " N." .. ref.mon.lvl .. (ref.sleep and " (endormi)" or "") .. "   |   [F] Lancer Ball rapide"
-  elseif ref.kind == "nurse" then txt = "[E] Parler à l'Infirmière Joëlle (Soigner l'équipe)"
+  elseif ref.kind == "nurse" then txt = "[E] Parler : " .. ref.name .. " (soigner l'équipe)"
+  elseif ref.kind == "habitant" then txt = ref.panneau and "[E] Lire le panneau" or ("[E] Parler : " .. ref.name)
+  elseif ref.kind == "bateau" then txt = "[E] Prendre le bateau pour " .. (ref.to == "carmin" and "Kanto" or "Hoenn")
   elseif ref.kind == "mart" then txt = "[E] Ouvrir la Boutique Poké Mart"
-  elseif ref.kind == "prof" then txt = "[E] Parler au Professeur Chen (Aventure & Quêtes)"
+  elseif ref.kind == "prof" then txt = "[E] Parler au " .. ref.name .. " (journal d'aventure)"
   elseif ref.kind == "defis" then txt = "[E] Parler à la Garde Maëlle (Défis du jour)"
   elseif ref.kind == "troc" then txt = "[E] Parler au Collectionneur Anselme (Échange du jour)"
   elseif ref.kind == "recolte" then txt = "[E] Récolter"
-  elseif ref.kind == "portal" then txt = "[E] Ouvrir la Carte des 8 Mondes 3D"
+  elseif ref.kind == "portal" then txt = "[E] Voyager : villes et mondes"
   elseif ref.kind == "chest" then txt = "[E] Ramasser : " .. ref.labelTxt
-  elseif ref.kind == "gym" then txt = "[E] Défier la Championne / le Champion : " .. ref.name .. " (" .. ref.badge .. ")"
+  elseif ref.kind == "gym" then txt = "[E] Défier " .. ref.name .. " (" .. ref.badge .. ")"
   elseif ref.kind == "league" then txt = "[E] Défier la Ligue Pokémon (" .. (ref.region == "hoenn" and "Hoenn" or "Kanto") .. ")"
   elseif ref.kind == "trainer" then txt = "[E] Combattre " .. ref.name .. " (N." .. ref.lvl .. ")"
   elseif ref.kind == "sanctuary" then txt = "[E] Sanctuaire Légendaire : " .. ref.name .. (ref.open and (" N." .. ref.lvl) or (" (" .. ref.why .. ")"))
@@ -587,12 +634,12 @@ function App.RefreshHUD()
   local W = ns.World3D.worldDef
   if W then
     App.locTitle:SetText(W.name)
-    local wz = ns.World3D.wowZone ~= "" and ns.World3D.wowZone or "Exploration libre"
+    local wz = W.ville and (W.region == "hoenn" and "Hoenn" or "Kanto") or (ns.World3D.wowZone ~= "" and ns.World3D.wowZone or "Exploration libre")
     App.locBase = wz
     App.locSub:SetText(App.locBase .. "  ·  " .. ns.Ambiance.Label())
   end
 
-  local obj = ns.Adventure.CurrentObjective()
+  local obj = ns.Villes.Objectif() or ns.Adventure.CurrentObjective()
   App.objTitle:SetText("À faire  ·  " .. obj.title)
   App.objGoal:SetText(obj.goal)
   local _, caught = MON.DexCount()
@@ -617,11 +664,15 @@ function App.RefreshHUD()
 end
 
 -- Change de Monde 3D (avec fondu cinematique MoteurFly 4.5)
-function App.TravelTo(worldId, silent)
+function App.TravelTo(worldId, silent, from)
   if not App.engine then return end
   if ns.Battle.active then return end
+  local ok, why = ns.Villes.Ouverte(worldId)
+  if not ok then App.Toast(why, 5) return end
+  App.dialog = nil
+  if App.dialogBox then App.dialogBox:Hide() end
   local before = ns.World3D.worldId
-  local W = ns.World3D.LoadWorld(App.engine, worldId)
+  local W = ns.World3D.LoadWorld(App.engine, worldId, { from = from, resetPos = ns.Zones.WORLDS[worldId] and ns.Zones.WORLDS[worldId].ville })
   if before ~= ns.World3D.worldId then ns.Defis.Event("travel") end
   App.engine:Fade(1, 0.01, 0, 0, 0)
   App.engine:Fade(0, 0.55)
@@ -636,7 +687,8 @@ function App.SyncWithWoWZone(force)
   ns.World3D.wowZone, ns.World3D.wowSub = z, sub
   local wid = ns.Zones.WorldIdForWoWZone(z, sub)
   local adv = ns.Mon.P and ns.Mon.P.adv
-  if force or (adv and adv.autoSync and wid ~= ns.World3D.worldId) then
+  local here = ns.World3D.worldDef
+  if force or (adv and adv.autoSync and wid ~= ns.World3D.worldId and not (here and here.ville)) then -- en ville, on y reste
     if not ns.Battle.active and App.engine then
       App.TravelTo(wid, not App.open)
       if App.open and z ~= "" then
@@ -657,6 +709,10 @@ function App.Show()
   end
   App.RefreshHUD()
   if not ns.Battle.external then ns.Audio.Play(ns.Battle.active and "battle" or "explore") end
+  if not PokeFly2DB.vuVilles then
+    PokeFly2DB.vuVilles = true
+    if ns.Mon.HasStarter() then App.Toast("Nouveau : 18 villes ! Les arènes y ont déménagé. Ouvre la Carte (M) pour y aller.", 9) end
+  end
 end
 
 function App.Hide()
@@ -710,7 +766,11 @@ function App.Init()
   BuildMinimapButton()
   local z, sub = GetCurrentWoWZone()
   ns.World3D.wowZone, ns.World3D.wowSub = z, sub
-  local startWorld = (ns.Mon.P.adv.autoSync and z ~= "") and ns.Zones.WorldIdForWoWZone(z, sub) or (ns.Mon.P.adv.world or "plaines")
+  local adv = ns.Mon.P.adv
+  if not ns.Zones.WORLDS[adv.world or ""] then adv.world = "bourgpalette" end
+  if not ns.Mon.HasStarter() then adv.world = "bourgpalette" end
+  local startWorld = adv.world
+  if adv.autoSync and z ~= "" and not ns.Zones.WORLDS[startWorld].ville then startWorld = ns.Zones.WorldIdForWoWZone(z, sub) end
   ns.World3D.LoadWorld(App.engine, startWorld)
   App.RefreshHUD()
 end
@@ -725,7 +785,7 @@ evtFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
 evtFrame:SetScript("OnEvent", function(_, ev)
   if ev == "PLAYER_LOGIN" then
     App.Init()
-    Say("Prêt ! Tape /pf2 pour lancer l'aventure 3D (386 Pokémon · 8 Mondes liés aux zones WoW).")
+    Say("Prêt ! Tape /pf2 pour lancer l'aventure 3D (386 Pokémon · 18 villes · 8 mondes sauvages).")
   elseif ev == "ZONE_CHANGED_NEW_AREA" or ev == "ZONE_CHANGED" or ev == "ZONE_CHANGED_INDOORS" then
     if App.initialized then App.SyncWithWoWZone(false) end
   elseif ev == "PLAYER_REGEN_DISABLED" then
@@ -775,7 +835,8 @@ SlashCmdList["POKEFLY2"] = function(msg)
       if not App.open then App.Show() end
       App.TravelTo(wid)
     else
-      Say("Mondes disponibles : " .. table.concat(ns.Zones.ORDER, ", "))
+      Say("Mondes : " .. table.concat(ns.Zones.ORDER, ", "))
+      Say("Villes : " .. table.concat(ns.Villes.ORDER.kanto, ", ") .. ", " .. table.concat(ns.Villes.ORDER.hoenn, ", "))
     end
   elseif cmd == "sauvegarde" then
     Say(ns.Sauvegarde.Text())

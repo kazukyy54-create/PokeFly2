@@ -1,4 +1,4 @@
-# PokeFly 2.0
+# PokeFly 2.1
 
 Un jeu Pokémon en monde ouvert dans une fenêtre de World of Warcraft (WoW Forever, interface 16001).
 
@@ -9,15 +9,23 @@ Windows peut afficher un avertissement : le fichier n'est pas signé.
 Installation à la main : copie le dossier `PokeFly2` dans `World of Warcraft\_forever_\Interface\AddOns`.
 
 ## Contenu
-- 8 mondes liés à ta zone WoW, 386 Pokémon (générations 1 à 3)
+- 18 villes : une ville de départ et une ville par badge, à Kanto puis à Hoenn, reliées à pied par des routes
+- 8 mondes sauvages liés à ta zone WoW, 386 Pokémon (générations 1 à 3)
 - 16 arènes, Ligues de Kanto et de Hoenn, légendaires, 10 chapitres, 3 défis par jour
 - Vue de dessus en style pixel, ou vue 3D (touche V)
 - Combats dans la fenêtre de PokeFly, et sauvegarde commune avec l'addon PokeFly 8.0 s'il est installé
+
+## Nouveautés de la 2.1
+- 18 villes avec habitants, arène, Centre Pokémon, boutique, hautes herbes et dresseurs sur les routes
+- Chaque badge ouvre la ville suivante ; un bateau relie Carmin sur Mer à Hoenn (3 badges)
+- Les arènes sont maintenant dans les villes ; badges, Pokémon et objets sont conservés
+- Tremblement de la vue de dessus corrigé, environ 60 % d'arbres en moins, bâtiments alignés
 
 ## Commandes
 | Commande | Effet |
 | --- | --- |
 | `/pf2` | ouvrir ou fermer |
+| `/pf2 monde argenta` | aller dans une ville ou un monde ouvert |
 | `/pf2 vue dessus` / `vue 3d` | changer de vue |
 | `/pf2 style pixel` / `style lisse` | changer les images |
 | `/pf2 sauvegarde` | état de la sauvegarde |

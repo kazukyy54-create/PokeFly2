@@ -18,6 +18,8 @@ local SKY = {
   neige    = { { "neige", 5 }, { false, 2 }, { "brume", 1 } },
   volcan   = { { "braises", 1 } },
   fantome  = { { "brume", 4 }, { "orage", 1.5 }, { "pluie", 1 } },
+  volcan2  = { { false, 4 }, { "brume", 1.5 } },
+  jungle   = { { false, 3 }, { "pluie", 3 }, { "brume", 1 } },
   celeste  = { { "petales", 5 }, { false, 2 }, { "pluie", 0.8 } },
 }
 A.NAMES = { pluie = "Pluie", orage = "Orage", neige = "Neige", feuilles = "Feuilles au vent", petales = "Pétales", braises = "Braises", brume = "Brume" }
@@ -64,7 +66,8 @@ end
 function A.AddChimney(x, y) A.chimneys[#A.chimneys + 1] = { x = x, y = y } end
 
 function A.Pick(worldId, current)
-  local L = SKY[worldId] or SKY.plaines
+  local W = ns.Zones.WORLDS[worldId]
+  local L = SKY[W and W.ciel or worldId] or SKY.plaines
   local tot = 0
   for _, s in ipairs(L) do if (s[1] or nil) ~= current then tot = tot + s[2] end end
   if tot <= 0 then return current, false end

@@ -28,22 +28,22 @@ A.CHAPTERS = {
     reward = function() ns.Mon.BagAdd("pokeball", 5) ns.Mon.BagAdd("potion", 3) end,
   },
   {
-    id = 2, title = "Premiers Pas dans les Plaines",
-    goal = "Explore les Plaines d'Émeraude et capture 3 espèces de Pokémon.",
+    id = 2, title = "Premiers Pas",
+    goal = "Prends la route au nord de Bourg Palette et capture 3 espèces de Pokémon.",
     check = function() local _, c = ns.Mon.DexCount() return c >= 3 end,
     rewardText = "1 000 P$ + 5× Super Ball",
     reward = function() ns.Mon.P.money = ns.Mon.P.money + 1000 ns.Mon.BagAdd("superball", 5) end,
   },
   {
     id = 3, title = "La Première Arène",
-    goal = "Défie et remporte un 1er Badge d'Arène (ex. Pierre aux Plaines d'Émeraude).",
+    goal = "Défie et remporte un 1er Badge d'Arène (Pierre t'attend à Argenta).",
     check = function() return (ns.Mon.BadgeCount() + ns.Mon.BadgeCountH()) >= 1 end,
     rewardText = "1 500 P$ + 3× Super Potion",
     reward = function() ns.Mon.P.money = ns.Mon.P.money + 1500 ns.Mon.BagAdd("superpotion", 3) end,
   },
   {
     id = 4, title = "L'Appel des Mondes",
-    goal = "Visite 3 Mondes 3D différents (via WoW ou le Portail) et obtiens 3 Badges.",
+    goal = "Visite 3 villes ou mondes différents et obtiens 3 Badges.",
     check = function()
       local v = 0
       for _ in pairs(ns.Mon.P.adv.visited or {}) do v = v + 1 end
@@ -235,11 +235,22 @@ function A.Interact(ref, uiHooks)
       e:Burst({ tex = "etoile_croix", x = ref.x, y = ref.y, alt = 20, count = 16, speed = 32, vh = 40, size = 10, life = 0.8, r = 1, g = 0.55, b = 0.78, add = true })
       e:FloatText(ref.x, ref.y, 34, "Équipe soignée !", { r = 0.42, g = 1, b = 0.60, size = 18, life = 1.4, vh = 14 })
     end
-    if uiHooks.toast then uiHooks.toast("Infirmière Joëlle : Ton équipe est en pleine forme !") end
+    if uiHooks.toast then uiHooks.toast(ref.name .. " : Ton équipe est en pleine forme !") end
     return true, "Équipe soignée !"
   elseif ref.kind == "mart" then
     if uiHooks.openShop then uiHooks.openShop() end
     return true, "Boutique ouverte"
+  elseif ref.kind == "habitant" then
+    if uiHooks.dialogue then uiHooks.dialogue(ref.name, ref.lines) end
+    return true, ref.lines[1]
+  elseif ref.kind == "bateau" then
+    local ok, why = ns.Villes.Ouverte(ref.to)
+    if not ok then
+      if uiHooks.dialogue then uiHooks.dialogue(ref.name, "Le bateau n'est pas prêt pour toi. " .. why) end
+      return false, why
+    end
+    if uiHooks.travelWorld then uiHooks.travelWorld(ref.to, ns.World3D.worldId) end
+    return true, "En route !"
   elseif ref.kind == "prof" then
     if uiHooks.openAdventure then uiHooks.openAdventure() end
     return true, "Journal d'aventure ouvert"

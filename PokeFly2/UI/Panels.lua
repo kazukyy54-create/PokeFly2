@@ -45,7 +45,7 @@ function P.Init(root, callbacks)
     f.closeBtn:Hide()
     P.modals.starter = f
 
-    local sub = W.Text(f, 13, "Prof. Chen & Prof. Seko : Choisis ton partenaire parmi Kanto, Johto ou Hoenn. Il t'accompagnera en 3D dans les 8 Mondes !", 0.86, 0.92, 1)
+    local sub = W.Text(f, 13, "Prof. Chen & Prof. Seko : Choisis ton partenaire parmi Kanto, Johto ou Hoenn. Il t'accompagnera de ville en ville !", 0.86, 0.92, 1)
     sub:SetPoint("TOP", f, "TOP", 0, -48)
 
     local chosenVer = "emeraude"
@@ -500,63 +500,87 @@ function P.Init(root, callbacks)
   -- 5. CARTE DES 8 MONDES 3D & SYNCHRONISATION ZONE WOW
   -- =========================================================================
   do
-    local f = BaseModal(root, "Carte des 8 Mondes 3D — Synchronisation Zone WoW", 900, 520)
+    local f = BaseModal(root, "Carte : villes et mondes sauvages", 900, 536)
     P.modals.worlds = f
 
-    local wowLbl = W.Text(f, 13, "", 0.55, 0.92, 1.0)
-    wowLbl:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -48)
+    local TABS = {
+      { "Villes de Kanto", function() return ns.Villes.ORDER.kanto end },
+      { "Villes de Hoenn", function() return ns.Villes.ORDER.hoenn end },
+      { "Mondes sauvages", function() return ns.Zones.ORDER end },
+    }
+    local tab = 1
+    for i, t in ipairs(TABS) do
+      t.btn = W.Button(f, 152, 28, t[1], 0.16, 0.22, 0.34, function() tab = i P.RefreshWorlds(true) end)
+      t.btn:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + (i - 1) * 158, -45)
+    end
 
-    local syncBtn = W.Button(f, 210, 26, "Suivre ma zone : oui", 0.18, 0.58, 0.36, function()
+    local wowLbl = W.Text(f, 12, "", 0.55, 0.92, 1.0)
+    wowLbl:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 20, 12)
+
+    local syncBtn = W.Button(f, 210, 28, "Suivre ma zone : oui", 0.18, 0.58, 0.36, function()
       local adv = ns.Mon.P.adv
       adv.autoSync = not adv.autoSync
       if adv.autoSync and P.cb.syncWoWZone then P.cb.syncWoWZone(true) end
-      P.RefreshWorlds()
+      P.RefreshWorlds(true)
     end)
-    syncBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -18, -44)
+    syncBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -18, -45)
 
     local wCards = {}
-    for i, wid in ipairs(ns.Zones.ORDER) do
+    for i = 1, 9 do
       local col = (i - 1) % 2
       local row = math.floor((i - 1) / 2)
-      local c = W.Panel(f, 424, 96, 0.08, 0.11, 0.19, 0.94)
-      c:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + col * 438, -82 - row * 104)
-      c.title = W.Text(c, 14, "", 1, 0.92, 0.45)
+      local c = W.Panel(f, 426, 78, 0.08, 0.11, 0.19, 0.94)
+      c:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + col * 438, -82 - row * 84)
+      c.title = W.Text(c, 15, "", 1, 0.92, 0.45)
       c.title:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -8)
-      c.sub = W.Text(c, 11, "", 0.52, 0.86, 1)
-      c.sub:SetPoint("TOPLEFT", c.title, "BOTTOMLEFT", 0, -2)
-      c.desc = W.Text(c, 10, "", 0.80, 0.85, 0.92)
-      c.desc:SetPoint("TOPLEFT", c.sub, "BOTTOMLEFT", 0, -4)
-      c.desc:SetWidth(305)
+      c.sub = W.Text(c, 12, "", 0.52, 0.86, 1)
+      c.sub:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -27)
+      c.desc = W.Text(c, 11, "", 0.80, 0.85, 0.92)
+      c.desc:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -44)
+      c.desc:SetWidth(308)
       c.desc:SetJustifyH("LEFT")
-      c.go = W.Button(c, 92, 32, "Voyager", 0.22, 0.48, 0.84, function()
+      c.go = W.Button(c, 88, 32, "Voyager", 0.22, 0.48, 0.84, function()
+        local id = c.id
+        if not ns.Villes.Ouverte(id) or id == ns.World3D.worldId then return end
         f:Hide()
-        if P.cb.travelWorld then P.cb.travelWorld(wid) end
+        if P.cb.travelWorld then P.cb.travelWorld(id) end
       end)
-      c.go:SetPoint("RIGHT", c, "RIGHT", -10, 0)
-      wCards[i] = { id = wid, card = c }
+      c.go:SetPoint("RIGHT", c, "RIGHT", -8, 0)
+      wCards[i] = c
     end
 
-    function P.RefreshWorlds()
-      local adv = ns.Mon.P.adv
+    function P.RefreshWorlds(keep)
+      local adv, MON, Z = ns.Mon.P.adv, ns.Mon, ns.Zones
+      local here = Z.WORLDS[ns.World3D.worldId or "bourgpalette"]
+      if not keep then tab = here.ville and (here.region == "hoenn" and 2 or 1) or 3 end
       local wz = ns.World3D.wowZone ~= "" and ns.World3D.wowZone or "Zone WoW inconnue"
-      local mappedId, mappedW = ns.Zones.WorldIdForWoWZone(wz, ns.World3D.wowSub)
-      wowLbl:SetText("Zone WoW actuelle : " .. wz .. "  :  " .. (mappedW and mappedW.name or mappedId))
-      if adv.autoSync then
-        syncBtn.text:SetText("Suivre ma zone : oui")
-        syncBtn:SetColor(0.18, 0.58, 0.36)
-      else
-        syncBtn.text:SetText("Suivre ma zone : non")
-        syncBtn:SetColor(0.52, 0.36, 0.18)
-      end
-      for _, it in ipairs(wCards) do
-        local w = ns.Zones.WORLDS[it.id]
-        local cur = (ns.World3D.worldId == it.id)
-        local c = it.card
-        c.title:SetText(w.name .. (cur and "  [ICI]" or ""))
-        c.sub:SetText("Biome : " .. w.biome .. "  ·  Niveaux " .. w.levelRange[1] .. "-" .. w.levelRange[2])
-        c.desc:SetText(w.desc)
-        c:SetBorderColor(cur and 0.35 or 0.26, cur and 1.0 or 0.55, cur and 0.58 or 0.85, cur and 0.95 or 0.45)
-        c.go.text:SetText(cur and "Actuel" or "Voyager")
+      local mappedId, mappedW = Z.WorldIdForWoWZone(wz, ns.World3D.wowSub)
+      wowLbl:SetText(tab == 3 and ("Ta zone WoW : " .. wz .. "  :  " .. (mappedW and mappedW.name or mappedId)) or "Chaque badge ouvre la ville suivante. On y va aussi à pied, par les routes.")
+      syncBtn.text:SetText("Suivre ma zone : " .. (adv.autoSync and "oui" or "non"))
+      if adv.autoSync then syncBtn:SetColor(0.18, 0.58, 0.36) else syncBtn:SetColor(0.52, 0.36, 0.18) end
+      syncBtn:SetShown(tab == 3)
+      for i, t in ipairs(TABS) do if i == tab then t.btn:SetColor(0.72, 0.46, 0.10) else t.btn:SetColor(0.16, 0.22, 0.34) end end
+      local list = TABS[tab][2]()
+      for i, c in ipairs(wCards) do
+        local w = list[i] and Z.WORLDS[list[i]]
+        c.id = list[i]
+        if w then
+          local cur = here == w
+          local open, why = ns.Villes.Ouverte(w.id)
+          c.title:SetText(w.name .. (cur and "  (tu es ici)" or ""))
+          if w.badge then
+            local reg = w.region == "hoenn" and "hoenn" or nil
+            local g = MON.GymInfo("gym", w.badge, reg)
+            local won = MON.Badges(reg)[w.badge]
+            c.sub:SetText((won and "|cff5cf08a" or "|cffffd75e") .. g.badge .. (won and " gagné" or " à gagner") .. "|r  ·  " .. g.name)
+          elseif w.ville then c.sub:SetText("Ville de départ")
+          else c.sub:SetText("Niveaux " .. w.levelRange[1] .. " à " .. w.levelRange[2]) end
+          c.desc:SetText(open and w.desc or ("|cffff9a7a" .. why .. "|r"))
+          c:SetBorderColor(cur and 0.35 or 0.26, cur and 1.0 or 0.55, cur and 0.58 or 0.85, cur and 0.95 or 0.45)
+          c.go.text:SetText(cur and "Ici" or (open and "Voyager" or "Fermé"))
+          if cur or not open then c.go:SetColor(0.24, 0.27, 0.34) else c.go:SetColor(0.22, 0.48, 0.84) end
+          c:Show()
+        else c:Hide() end
       end
     end
   end

@@ -336,6 +336,54 @@ local function AddNpcActor(e, x, y, yaw, tint, labelText, labelCol, ref)
   return o
 end
 
+W3.AddNpcActor, W3.AddPet = AddNpcActor, AddPet
+
+function W3.MaxWilds() return W3.worldDef and W3.worldDef.ville and 9 or 14 end
+
+-- Place libre la plus proche d'un point : au sec, hors des murs et des gens
+function W3.Libre(x, y, r)
+  local e = W3.e
+  for d = 0, 260, 10 do
+    for k = 0, d == 0 and 0 or 11 do
+      local a = k / 12 * 2 * pi
+      local tx, ty = (x + sin(a) * d) % e.MAP, (y + cos(a) * d) % e.MAP
+      if not e:CheckCollision(tx, ty, r or 8, true) then
+        local ok = true
+        for _, n in ipairs(W3.npcs) do if abs(n.x - tx) + abs(n.y - ty) < 20 then ok = false break end end
+        if ok then return tx, ty end
+      end
+    end
+  end
+  return x, y
+end
+
+-- Infirmiere ou vendeur, a cote de la porte (dx, dy)
+function W3.AddService(kind, dx, dy, name)
+  local e = W3.e
+  local nurse = kind == "nurse"
+  local ref = { kind = kind, name = name or (nurse and "Infirmière Joëlle" or "Vendeur Poké Mart"), x = dx + 22, y = dy - 13, r = 26 }
+  if nurse then
+    AddNpcActor(e, ref.x, ref.y, pi, name and { 1.10, 0.94, 0.72 } or { 1.12, 0.78, 0.92 }, name or "Centre Pokémon", { 1, 0.55, 0.72 }, ref)
+    if not name then AddPet(W3.CreatePokeSprite(e, 113, ref.x + 17, ref.y + 1, { scale = 21, hero = false, noLight = true }), pi) end
+  else
+    AddNpcActor(e, ref.x, ref.y, pi, { 0.76, 0.94, 1.15 }, "Boutique", { 0.45, 0.88, 1.0 }, ref)
+  end
+  W3.npcs[#W3.npcs + 1] = ref
+  return ref
+end
+
+-- Portail de voyage : deux piliers, on peut passer sous l'arche
+function W3.AddPortail(px, py)
+  local e = W3.e
+  ns.M.Shapes.AddPortal(e, px, py, 0, { color = { 0.35, 0.88, 1.0 } })
+  W3.solid[#W3.solid + 1] = { x = px, y = py, r = 14 }
+  for s = -1, 1, 2 do e:AddBox(px + 14.3 * s, py, 6.5, 6.5, 0, "pierre") end
+  local ref = { kind = "portal", name = "Portail des Mondes", x = px, y = py - 12, r = 26 }
+  if e.AddLabel then ref.label = e:AddLabel({ x = px, y = py, alt = 50, text = "Voyager", r = 0.45, g = 0.94, b = 1.0, size = 14 }) end
+  W3.npcs[#W3.npcs + 1] = ref
+  return ref
+end
+
 -- Calcule l'equipe du Rival selon le starter du joueur et le palier (1, 2, 3)
 function W3.BuildRivalTeam(tier, lvl)
   local MON = ns.Mon
@@ -402,7 +450,12 @@ function W3.LoadWorld(e, worldId, opts)
   e:SetBiome(W.biome)
   e.noSmooth = PokeFly2DB and PokeFly2DB.lissage == false
   local snow = W.id == "neige"
-  e:SetGround(({ neige = "_neige", desert = "_sable", volcan = "_cendre" })[W.id])
+  if W.ville then ns.Villes.Sol(e, W)
+  else
+    if e.grid ~= W3.grid0 and W3.grid0 then e.grid, e.groundSuffix = W3.grid0, "?" end
+    W3.grid0 = W3.grid0 or e.grid
+    e:SetGround(({ neige = "_neige", desert = "_sable", volcan = "_cendre" })[W.id])
+  end
   e:SetWeather(W.weather)
 
   local hr = W3.customHour
@@ -431,42 +484,30 @@ function W3.LoadWorld(e, worldId, opts)
     return s
   end
 
-  -- ===== 1. Place centrale du Village Pokemon (Centre Pokemon + Poke Mart + Portail + Repere) =====
-  -- Centre Pokemon (toit rouge vif) a gauche de la place
-  local pcx, pcy = c - 78, c + 44
-  S.AddHouse(e, pcx, pcy, 2.35, snow and { r = 1.12, g = 0.96, b = 1.0 } or { r = 0.94, g = 0.22, b = 0.22 })
-  e:AddLight({ x = pcx + 22, y = pcy - 22, h = 28, r = 1.0, g = 0.45, b = 0.55, radius = 90, power = 0.8, dayPower = 0.25, halo = 42 })
-  e:AddDecal({ tex = "cercle_sol", x = pcx + 34, y = pcy - 34, w = 32, h = 32, spin = 0.5, r = 1.0, g = 0.45, b = 0.65, a = 0.42, add = true, pulse = 2.0 })
-  Block(pcx, pcy, 33, "pierre", nil, 49, 41, 2.35)
-
-  -- Infirmiere Joelle + Leveinard 3D devant le Centre Pokemon
-  local nurseRef = { kind = "nurse", name = "Infirmière Joëlle", x = pcx + 34, y = pcy - 34, r = 26 }
-  AddNpcActor(e, nurseRef.x, nurseRef.y, 2.35, { 1.12, 0.78, 0.92 }, "Centre Pokémon [E]", { 1, 0.55, 0.72 }, nurseRef)
-  AddPet(W3.CreatePokeSprite(e, 113, nurseRef.x - 18, nurseRef.y - 8, { scale = 21, hero = false, noLight = true }), 2.35)
-  W3.npcs[#W3.npcs + 1] = nurseRef
-
-  -- Poke Mart (toit bleu azur) a droite de la place
-  local pmx, pmy = c + 78, c + 44
-  S.AddHouse(e, pmx, pmy, -2.35, snow and { r = 0.98, g = 1.06, b = 1.18 } or { r = 0.20, g = 0.56, b = 0.96 })
-  e:AddLight({ x = pmx - 22, y = pmy - 22, h = 28, r = 0.35, g = 0.78, b = 1.0, radius = 85, power = 0.75, dayPower = 0.22, halo = 38 })
-  e:AddDecal({ tex = "cercle_sol", x = pmx - 34, y = pmy - 34, w = 30, h = 30, spin = -0.5, r = 0.30, g = 0.80, b = 1.0, a = 0.40, add = true })
-  Block(pmx, pmy, 33, "pierre", nil, 49, 41, -2.35)
-
-  local martRef = { kind = "mart", name = "Vendeur Poké Mart", x = pmx - 34, y = pmy - 34, r = 26 }
-  AddNpcActor(e, martRef.x, martRef.y, -2.35, { 0.76, 0.94, 1.15 }, "Poké Mart [E]", { 0.45, 0.88, 1.0 }, martRef)
-  W3.npcs[#W3.npcs + 1] = martRef
+  W3.Block = Block
+  if W.ville then
+    ns.Villes.Build(e, W, Block, snow)
+  else
+  -- ===== 1. Halte au centre du monde : Centre Pokemon et boutique, alignes, portes face au joueur =====
+  local Bt = ns.Batiments
+  local pcx, pcy = c - 84, c + 66
+  local dx1, dy1 = Bt.Poser(e, { t = "centre", x = pcx, y = pcy, w = 74, d = 44 }, 1, Block)
+  W3.AddService("nurse", dx1, dy1)
+  local pmx, pmy = c + 84, c + 66
+  local dx2, dy2 = Bt.Poser(e, { t = "boutique", x = pmx, y = pmy, w = 66, d = 42 }, 1, Block)
+  W3.AddService("mart", dx2, dy2)
 
   -- Monument central selon le style du monde
   if W.id == "celeste" then
     -- Palais / Tour de la Ligue Pokemon a gauche de l'allee centrale (degage la vue vers le Pilier Celeste !)
-    local txL, tyL = c - 98, c + 122
+    local txL, tyL = c - 104, c + 204
     S.AddTower(e, txL, tyL, { h = 104, roofH = 40, beacon = true })
     e:AddDecal({ tex = "cercle_sol", x = txL + 26, y = tyL - 44, w = 54, h = 54, spin = 0.4, r = 0.95, g = 0.78, b = 0.32, a = 0.48, add = true, pulse = 2.4 })
     Block(txL, tyL, 34, "pierre").tall = true
-    local lkRef = { kind = "league", region = "kanto", name = "Maître de la Ligue (Kanto)", x = txL + 8, y = tyL - 42, r = 28 }
+    local lkRef = { kind = "league", region = "kanto", name = "Maître de la Ligue (Kanto)", x = txL - 4, y = tyL - 42, r = 28 }
     AddNpcActor(e, lkRef.x, lkRef.y, pi, { 1.15, 0.88, 0.45 }, "Ligue Kanto [E]", { 1, 0.86, 0.32 }, lkRef)
     W3.npcs[#W3.npcs + 1] = lkRef
-    local lhRef = { kind = "league", region = "hoenn", name = "Maître de la Ligue (Hoenn)", x = txL + 46, y = tyL - 42, r = 28 }
+    local lhRef = { kind = "league", region = "hoenn", name = "Maître de la Ligue (Hoenn)", x = txL + 72, y = tyL - 42, r = 28 }
     AddNpcActor(e, lhRef.x, lhRef.y, pi, { 0.55, 0.98, 0.75 }, "Ligue Hoenn [E]", { 0.45, 1.0, 0.72 }, lhRef)
     W3.npcs[#W3.npcs + 1] = lhRef
   elseif W.id == "desert" then
@@ -483,53 +524,12 @@ function W3.LoadWorld(e, worldId, opts)
     e:AddLight({ x = c, y = c + 76, h = 44, r = 0.68, g = 0.32, b = 1.0, radius = 140, power = 1.1, dayPower = 0.8, pulse = 2.6, halo = 76 })
     Block(c, c + 76, 22)
   else
-    -- Fontaine de cristal lumineuse + bancs + puits
-    local stone = { tex = "f_pierre", r = 0.94, g = 0.96, b = 1, turns = 4, sv = 0.28 }
-    local rim = { r = 0.80, g = 0.79, b = 0.76 }
-    local water = { tex = "bassin", us = 22, r = 0.92, g = 1, b = 1 }
-    e:AddMesh({ mesh = S.Prism(24, 27, 27, 0, 2.2, rim, rim), x = c, y = c, ao = { 34, 34 }, static = true })
-    e:AddMesh({ mesh = S.Prism(24, 24, 24, 2.2, 9, stone, water), x = c, y = c, bias = -1, static = true })
-    e:AddMesh({ mesh = S.Prism(12, 5, 3.6, 8.5, 20, { tex = "f_pierre", r = 0.94, g = 0.96, b = 1, turns = 2, sv = 0.5 }, rim), x = c, y = c, bias = -4, shadow = false, static = true })
-    e:AddMesh({ mesh = S.Prism(20, 5, 13, 20, 24.5, rim, water), x = c, y = c, bias = -5, static = true })
-    e:AddMesh({ mesh = S.Prism(10, 2.4, 1.6, 24, 32, rim, rim), x = c, y = c, bias = -6, shadow = false, static = true })
-    -- Rideaux d'eau : la texture defile dans Ambiance.Update
-    local jet = S.Prism(12, 9.5, 2.0, 24.6, 33, { tex = "chute", r = 0.90, g = 1, b = 1.06, turns = 2, sv = 0.5, a = 0.62 })
-    local fall = S.Prism(12, 17.5, 13.2, 9.2, 24.4, { tex = "chute", r = 0.90, g = 1, b = 1.06, turns = 4, sv = 0.8, a = 0.46 })
-    e:AddMesh({ mesh = fall, x = c, y = c, bias = -7, shadow = false, static = true })
-    e:AddMesh({ mesh = jet, x = c, y = c, bias = -8, shadow = false, static = true })
-    ns.Ambiance.fountain = { x = c, y = c, h = 32, water = 9.4, falls = { { jet, 0.5, 1.1 }, { fall, 0.8, 1.5 } } }
-    e:AddMesh({ mesh = S.Crystal(8, 14, { r = 0.36, g = 0.92, b = 1, glow = true }), x = c, y = c, alt = 44, spin = 0.9, bob = 3, bias = -6 })
-    e:AddLight({ x = c, y = c, h = 44, r = 0.28, g = 0.78, b = 1, radius = 115, power = 0.9, dayPower = 0.30, pulse = 2.2, halo = 70 })
-    e:AddDecal({ tex = "cercle_sol", x = c, y = c, w = 64, h = 64, spin = 0.35, r = 0.30, g = 0.82, b = 1, a = 0.32, add = true })
-    Block(c, c, 28)
-    S.AddBench(e, c - 44, c - 14, 1.15)
-    S.AddBench(e, c + 44, c - 14, -1.15)
-    e:AddBox(c - 44, c - 14, 18, 6.5, 1.15, "banc")
-    e:AddBox(c + 44, c - 14, 18, 6.5, -1.15, "banc")
+    ns.Batiments.Fontaine(e, c, c, Block)
+    ns.Batiments.Banc(e, c - 48, c - 8)
+    ns.Batiments.Banc(e, c + 48, c - 8)
   end
 
-  -- Professeur Chen & Seko dans les Plaines d'Emeraude (sur le cote est pour degager la vue centrale)
-  if W.id == "plaines" then
-    S.AddHouse(e, c + 92, c - 78, -0.75, snow and { r = 1.06, g = 1.04, b = 1.08 } or { r = 0.95, g = 0.68, b = 0.24 })
-    Block(c + 92, c - 78, 32, "pierre", nil, 49, 41, -0.75)
-    local profRef = { kind = "prof", name = "Professeur Chen", x = c + 62, y = c - 46, r = 26 }
-    AddNpcActor(e, profRef.x, profRef.y, -0.75, { 1.05, 1.02, 0.95 }, "Prof. Chen (Quêtes) [E]", { 1, 0.92, 0.45 }, profRef)
-    W3.npcs[#W3.npcs + 1] = profRef
-    S.AddWell3D(e, c - 52, c - 44, 0.35)
-    Block(c - 52, c - 44, 12, "pierre", nil, nil, nil, nil, 10.8)
-  end
-
-  -- Portail de Voyage Rapide vers les 8 Mondes (au sud-ouest de la place)
-  local px, py = c - 78, c - 64
-  S.AddPortal(e, px, py, 0.6, { color = { 0.35, 0.88, 1.0 } })
-  -- Deux piliers : on peut passer sous l'arche
-  solid[#solid + 1] = { x = px, y = py, r = 14 }
-  for s = -1, 1, 2 do e:AddBox(px + cos(0.6) * 14.3 * s, py - sin(0.6) * 14.3 * s, 6.5, 6.5, 0.6, "pierre") end
-  local portRef = { kind = "portal", name = "Portail des Mondes", x = px + 18, y = py + 12, r = 26 }
-  if e.AddLabel then
-    portRef.label = e:AddLabel({ x = px, y = py, alt = 50, text = "Voyager", r = 0.45, g = 0.94, b = 1.0, size = 14 })
-  end
-  W3.npcs[#W3.npcs + 1] = portRef
+  W3.AddPortail(c - 78, c - 64)
 
   S.AddSignpost(e, c + 42, c - 62, { scale = 26, label = W.name })
   Block(c + 42, c - 62, 5, "panneau", nil, nil, nil, nil, 3)
@@ -542,37 +542,7 @@ function W3.LoadWorld(e, worldId, opts)
   AddNpcActor(e, trRef.x, trRef.y, -0.2, { 1.08, 0.90, 0.62 }, "Échange du jour [E]", { 1.0, 0.80, 0.45 }, trRef)
   W3.npcs[#W3.npcs + 1] = trRef
 
-  -- ===== 2. Arenes 3D & Champions (Kanto + Hoenn) =====
-  for _, gspec in ipairs(W.gyms or {}) do
-    local gInfo = MON.GymInfo("gym", gspec.idx, gspec.region == "hoenn" and "hoenn" or nil)
-    if gInfo then
-      local gx, gy = c + gspec.dx, c + gspec.dy
-      local col = T.COLORS[gInfo.type] or { 0.9, 0.7, 0.3 }
-      local yawToCenter = atan2(c - gx, c - gy)
-      S.AddHouse(e, gx, gy, yawToCenter, snow and { r = 1.06, g = 1.04, b = 1.08 } or { r = col[1], g = col[2], b = col[3] })
-      Block(gx, gy, 34, "pierre", nil, 49, 41, yawToCenter)
-      local nx, ny = gx + sin(yawToCenter) * 40, gy + cos(yawToCenter) * 40
-      e:AddDecal({ tex = "cercle_sol", x = nx, y = ny, w = 38, h = 38, spin = 0.55, r = col[1], g = col[2], b = col[3], a = 0.50, add = true, pulse = 2.2 })
-      local regionTag = gspec.region == "hoenn" and "Hoenn" or "Kanto"
-      local won = MON.Badges(gspec.region == "hoenn" and "hoenn" or nil)[gspec.idx]
-      local badgeMark = won and " [OK]" or ""
-      local gymRef = {
-        kind = "gym", region = gspec.region, idx = gspec.idx,
-        name = gInfo.name, title = gInfo.title, badge = gInfo.badge, type = gInfo.type,
-        x = nx, y = ny, r = 28,
-      }
-      AddNpcActor(e, nx, ny, yawToCenter, { 0.7 + col[1] * 0.45, 0.7 + col[2] * 0.45, 0.7 + col[3] * 0.45 },
-        "Arène " .. regionTag .. " : " .. gInfo.name .. badgeMark .. " [E]",
-        won and { 0.45, 1.0, 0.55 } or { 1.0, 0.85, 0.30 }, gymRef)
-      -- Place le Pokemon signature du Champion en 3D a cote de lui !
-      local teamList = MON.GymTeamList("gym", gspec.idx, gspec.region == "hoenn" and "hoenn" or nil)
-      if teamList and #teamList >= 2 then
-        local aceSp = teamList[#teamList - 1]
-        AddPet(W3.CreatePokeSprite(e, aceSp, nx + cos(yawToCenter) * 20, ny - sin(yawToCenter) * 20, { hero = false, mult = 0.92 }), yawToCenter)
-      end
-      W3.npcs[#W3.npcs + 1] = gymRef
-    end
-  end
+  end -- villes : tout est pose par World/Villes.lua
 
   -- ===== 3. Dresseurs de route & Rival =====
   local beaten = (MON.P and MON.P.adv and MON.P.adv.trainers) or {}
@@ -650,25 +620,13 @@ function W3.LoadWorld(e, worldId, opts)
   end
 
   -- ===== 6. Lampadaires & Decors 3D specifiques au biome (tous static = true -> Grille Spatiale) =====
-  for i = 0, 7 do
+  for i = 0, W.ville and -1 or 7 do
     local a = i / 8 * 2 * pi + 0.35
-    local r = 128
-    local lx, ly = c + sin(a) * r, c + cos(a) * r
+    local lx, ly = c + sin(a) * 114, c + cos(a) * 114 -- au bord du chemin, pas dessus
     local ok = e:Terrain(lx, ly) ~= 0
     for _, p in ipairs(solid) do if (p.x - lx) ^ 2 + (p.y - ly) ^ 2 < (p.r + 14) ^ 2 then ok = false break end end
-    if ok then
-      -- Reverbere : socle de pierre, fut en fonte, anneau, lanterne vitree, chapeau et fleuron
-      local iron = { r = 0.20, g = 0.21, b = 0.25 }
-      local brass = { r = 0.62, g = 0.48, b = 0.24 }
-      e:AddMesh({ mesh = S.Prism(8, 4.0, 3.2, 0, 4.5, { tex = "f_pierre", r = 0.9, g = 0.9, b = 0.9, turns = 1, sv = 0.15 }, { r = 0.7, g = 0.7, b = 0.68 }), x = lx, y = ly, ao = { 7, 7 }, static = true })
-      e:AddMesh({ mesh = S.Prism(8, 1.5, 0.9, 4.5, 30, iron), x = lx, y = ly, bias = -1, static = true })
-      e:AddMesh({ mesh = S.Prism(8, 1.0, 2.8, 30, 32, brass, brass), x = lx, y = ly, bias = -2, shadow = false, static = true })
-      e:AddMesh({ mesh = S.Prism(6, 2.1, 3.3, 32, 39.5, { r = 1, g = 0.88, b = 0.58, glow = true }), x = lx, y = ly, bias = -3, shadow = false, static = true })
-      e:AddMesh({ mesh = S.Prism(6, 4.6, 1.2, 39.5, 42.6, iron, brass), x = lx, y = ly, bias = -4, shadow = false, static = true })
-      e:AddMesh({ mesh = S.Prism(6, 0.9, 0, 42.6, 45.4, brass), x = lx, y = ly, bias = -5, shadow = false, static = true })
-      e:AddLight({ x = lx, y = ly, h = 36, r = 1, g = 0.72, b = 0.35, radius = 92, flicker = true, dayPower = 0.08, halo = 46 })
-      Block(lx, ly, 6, "pierre", nil, nil, nil, nil, 4)
-    end
+    for _, n in ipairs(W3.npcs) do if (n.x - lx) ^ 2 + (n.y - ly) ^ 2 < 26 ^ 2 then ok = false break end end
+    if ok then ns.Batiments.Lampe(e, lx, ly, Block) end
   end
 
   local props = W.props or {}
@@ -688,19 +646,39 @@ function W3.LoadWorld(e, worldId, opts)
 
   -- Atelier 3D : son propre tirage, pour ne pas deplacer le reste du monde
   local RndI = MakeRng(W.seed + 77)
-  ns.Imports.Populate(e, W, CanPlace, RndI, Block, false)
+  if W.ville then ns.Imports.live, ns.Imports.Block = {}, Block else ns.Imports.Populate(e, W, CanPlace, RndI, Block, false) end
 
-  -- Arbres du biome
+  -- Arbres du biome : espaces, jamais serres, jamais devant quelqu'un ou quelque chose
+  local total = 0
+  for _, tr in ipairs(props.trees or {}) do total = total + tr[3] end
+  local grove = {}
+  local function TreeOk(x, y)
+    if not CanPlace(x, y, 26, 2) then return false end
+    for k = -1, 1 do -- laisse respirer les chemins et les rives
+      if e:Terrain(x + k * 24, y + 22) ~= 2 or e:Terrain(x + k * 24, y - 12) ~= 2 then return false end
+    end
+    local near = 0
+    for _, t in ipairs(grove) do
+      local dx, dy = e:Wrap(t.x - x), e:Wrap(t.y - y)
+      local d2 = dx * dx + dy * dy
+      if d2 < 66 * 66 then return false end
+      if d2 < 200 * 200 then near = near + 1 if near >= 8 then return false end end
+    end
+    for _, n in ipairs(W3.npcs) do -- vu de haut, un arbre cache ce qui est juste au nord de lui
+      if abs(n.x - x) < 46 and n.y - y > -20 and n.y - y < 112 then return false end
+    end
+    return true
+  end
   for _, tr in ipairs(props.trees or {}) do
-    local tex, baseW, count = tr[1], tr[2], tr[3]
+    local tex, baseW, count = tr[1], tr[2] * 0.80, floor(tr[3] * 0.40 + 0.5)
     if snow and tex == "sapin" then tex = "sapin_neige" end
     local n, tries = 0, 0
-    while n < count and tries < count * 12 do
+    while n < count and tries < count * 25 do
       tries = tries + 1
       local x, y = Rnd() * e.MAP, Rnd() * e.MAP
-      if CanPlace(x, y, 26, 2) then
+      if TreeOk(x, y) then
         n = n + 1
-        local s = (0.82 + Rnd() * 0.42) * baseW
+        local s = (0.86 + Rnd() * 0.30) * baseW
         local v = 0.88 + Rnd() * 0.14
         local sp = e:AddSprite({
           tex = tex, w = s, h = s, x = x, y = y,
@@ -708,18 +686,20 @@ function W3.LoadWorld(e, worldId, opts)
           r = v, g = v, b = v, static = true,
         })
         placed[#placed + 1] = { x = x, y = y, g = 24 }
+        grove[#grove + 1] = placed[#placed]
         Block(x, y, 9, "arbre", sp, nil, nil, nil, max(4, s * 0.055))
       end
     end
   end
+  W3.arbres = #grove
 
   -- Rochers, buissons, champignons, souches, cristaux
   local extras = {
-    { tex = snow and "rocher_neige" or "rocher", w = 42, n = props.rocks or 45, gap = 20, block = 13, k = 0.30, tag = "pierre", sway = false },
-    { tex = "buisson", w = 32, n = props.bushes or 70, gap = 16, sway = 0.02, minQ = 2, maxDist = 480, soft = true, tag = "buisson" },
-    { tex = "champi", w = 18, n = props.mushrooms or 24, gap = 12, minQ = 2, maxDist = 330 },
-    { tex = "souche", w = 28, n = props.stumps or 18, gap = 16, block = 8, k = 0.26, tag = "souche", minQ = 2, maxDist = 420 },
-    { tex = "cristal", w = 30, n = props.crystals or 10, gap = 18, glow = 0.42, block = 8, k = 0.27, tag = "cristal" },
+    { tex = snow and "rocher_neige" or "rocher", w = 42, n = floor((props.rocks or 0) * 0.7), gap = 20, block = 13, k = 0.30, tag = "pierre", sway = false },
+    { tex = "buisson", w = 32, n = floor((props.bushes or 0) * 0.5), gap = 16, sway = 0.02, minQ = 2, maxDist = 480, soft = true, tag = "buisson" },
+    { tex = "champi", w = 18, n = floor((props.mushrooms or 0) * 0.6), gap = 12, minQ = 2, maxDist = 330 },
+    { tex = "souche", w = 28, n = floor((props.stumps or 0) * 0.6), gap = 16, block = 8, k = 0.26, tag = "souche", minQ = 2, maxDist = 420 },
+    { tex = "cristal", w = 30, n = props.crystals or 0, gap = 18, glow = 0.42, block = 8, k = 0.27, tag = "cristal" },
   }
   for _, ex in ipairs(extras) do
     local n, tries = 0, 0
@@ -745,10 +725,10 @@ function W3.LoadWorld(e, worldId, opts)
     end
   end
 
-  ns.Imports.Populate(e, W, CanPlace, RndI, Block, true)
+  if not W.ville then ns.Imports.Populate(e, W, CanPlace, RndI, Block, true) end
 
   -- Recoltes : quelques plants brillants, differents a chaque visite
-  for _ = 1, 6 do
+  for _ = 1, W.ville and 0 or 6 do
     for _ = 1, 25 do
       local a, d = random() * 2 * pi, 190 + random() * 330
       local x, y = c + sin(a) * d, c + cos(a) * d
@@ -764,7 +744,7 @@ function W3.LoadWorld(e, worldId, opts)
   end
 
   -- Nénuphars et roseaux sur les rivages (surtout Littoral & Plaines)
-  local nReeds = props.reeds or 40
+  local nReeds = props.reeds or (W.ville and 0 or 40)
   for _ = 1, nReeds * 5 do
     if nReeds <= 0 then break end
     local x, y = Rnd() * e.MAP, Rnd() * e.MAP
@@ -774,7 +754,7 @@ function W3.LoadWorld(e, worldId, opts)
       e:AddSprite({ tex = "roseau", w = s, h = s, x = x, y = y, foot = 0.05, sway = 0.024, static = true, maxDist = 420, minQ = 2 })
     end
   end
-  local nLilies = props.lilies or 30
+  local nLilies = props.lilies or (W.ville and 14 or 30)
   for _ = 1, nLilies * 5 do
     if nLilies <= 0 then break end
     local x, y = Rnd() * e.MAP, Rnd() * e.MAP
@@ -787,7 +767,7 @@ function W3.LoadWorld(e, worldId, opts)
 
   -- ===== 7. Herbe 3D adaptee au biome + Heros 3D (Lumo 7 phases x 16 angles) + Partenaire 3D =====
   local grassMult = (W.id == "desert" or W.id == "volcan") and 0.16 or ((W.id == "neige") and 0.30 or 1.0)
-  e:SetGrass({ cell = 9, tex = snow and "herbes_neige" or nil,
+  if W.ville then ns.Villes.Herbe(e, W) else e:SetGrass({ cell = 9, tex = snow and "herbes_neige" or nil,
     tint = ({ desert = { 1.75, 1.08, 0.80 }, volcan = { 0.80, 0.62, 0.60 } })[W.id], density = function(gx, gy)
     for _, p in ipairs(solid) do if (p.x - gx) ^ 2 + (p.y - gy) ^ 2 < (p.r * 0.92) ^ 2 and p.r > 12 then return 0, 0 end end
     local d = sqrt((gx - c) ^ 2 + (gy - c) ^ 2)
@@ -796,7 +776,7 @@ function W3.LoadWorld(e, worldId, opts)
     local dens = (m > 0.2 and 0.95 or 0.65) * grassMult
     local flw = (W.id == "plaines" or W.id == "celeste" or W.id == "foret") and (m > 0.32 and 0.80 or 0.08) or 0
     return dens, flw
-  end })
+  end }) end
 
   -- Pre-chargement silencieux des 7 poses de marche de Lumo (evite tout stutter en jeu)
   if not W3.keepLumo then
@@ -817,7 +797,11 @@ function W3.LoadWorld(e, worldId, opts)
     W3.x, W3.y, W3.yaw = savedPos.x or c, savedPos.y or (c - 48), savedPos.yaw or 0
   else
     W3.x, W3.y, W3.yaw = c, c - 48, 0
+    if W.depart then W3.x, W3.y, W3.yaw = c + W.depart[1], c + W.depart[2], pi end
   end
+  if W.ville and opts.from then ns.Villes.Arrive(e, W, opts.from) end
+  -- Une ancienne position peut tomber dans un nouveau batiment
+  if e:CheckCollision(W3.x, W3.y, 5, true) then W3.x, W3.y = W3.Libre(W3.x, W3.y, 8) end
   ns.Vue.Enter()
   W3.camYaw = ns.Vue.On() and 0 or W3.yaw
 
@@ -832,7 +816,7 @@ function W3.LoadWorld(e, worldId, opts)
   W3.RefreshPartner()
 
   -- ===== 8. Spawn initial de 14 Pokemon sauvages 3D vivants autour du monde =====
-  W3.SpawnWildBatch(14)
+  W3.SpawnWildBatch(W3.MaxWilds())
 
   -- Enregistre le monde visite
   if MON.P and MON.P.adv then
@@ -890,8 +874,9 @@ function W3.SpawnOneWild(leader)
     if leader then ox, oy, dist = leader.x, leader.y, 24 + random() * 22 end
     local tx = (ox + sin(a) * dist) % e.MAP
     local ty = (oy + cos(a) * dist) % e.MAP
+    if W3.worldDef.ville and not leader then tx, ty = ns.Villes.Haute(W3.worldDef) end
     local ter = e:Terrain(tx, ty)
-    local dCenter = sqrt((tx - c) ^ 2 + (ty - c) ^ 2)
+    local dCenter = W3.worldDef.ville and 999 or sqrt((tx - c) ^ 2 + (ty - c) ^ 2)
     if ter ~= 0 and dCenter > 135 and not e:CheckCollision(tx, ty, 8, true) then
       x, y = tx, ty
       break
@@ -942,7 +927,7 @@ function W3.SpawnOneWild(leader)
   W3.wilds[#W3.wilds + 1] = wObj
   -- Une espece sur quatre vit en petit groupe
   if not leader and not wObj.sleep and random() < 0.25 then
-    for _ = 1, random(1, 2) do if #W3.wilds < 14 then W3.SpawnOneWild(wObj) end end
+    for _ = 1, random(1, 2) do if #W3.wilds < W3.MaxWilds() then W3.SpawnOneWild(wObj) end end
   end
   return wObj
 end
@@ -1041,7 +1026,8 @@ function W3.Update(dt)
 
   -- Animation 7 phases de marche du heros 3D (lumo_0 au repos, lumo_1..lumo_6 en marche)
   if W3.hero then
-    W3.hero.x, W3.hero.y, W3.hero.heading = W3.x, W3.y, W3.yaw
+    W3.hero.x, W3.hero.y = ns.Vue.Hero(e)
+    W3.hero.heading = W3.yaw
     -- Vitesse REELLE : contre un mur il s'arrete au lieu de courir sur place (deux seuils : pas d'hesitation)
     if dt > 0 then
       local mx, my = e:Wrap(W3.x - px), e:Wrap(W3.y - py)
@@ -1086,7 +1072,7 @@ function W3.Update(dt)
     -- Distance au joueur
     local ddx, ddy = e:Wrap(w.x - W3.x), e:Wrap(w.y - W3.y)
     local dist = sqrt(ddx * ddx + ddy * ddy)
-    if dist > 640 then
+    if dist > (W3.worldDef.ville and 1300 or 640) then
       W3.RemoveWild(w)
     elseif dist < bestDist then
       bestDist = dist
@@ -1098,7 +1084,7 @@ function W3.Update(dt)
   W3.spawnTimer = W3.spawnTimer + dt
   if W3.spawnTimer >= 2.2 then
     W3.spawnTimer = 0
-    if #W3.wilds < 14 then W3.SpawnOneWild() end
+    if #W3.wilds < W3.MaxWilds() then W3.SpawnOneWild() end
   end
 
   -- 4. Proximite PNJ / Coffres / Arenes / Sanctuaires (priorite sur les sauvages si proche)
@@ -1125,6 +1111,7 @@ function W3.Update(dt)
     ns.Mon.P.adv.pos[W3.worldId] = { x = floor(W3.x), y = floor(W3.y), yaw = floor(W3.yaw * 100) / 100 }
   end
 
+  if W3.worldDef.ville then ns.Villes.Update(dt) end
   W3.Ambient(dt)
   W3.UpdateCamera(dt)
 end

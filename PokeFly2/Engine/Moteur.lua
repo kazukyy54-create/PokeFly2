@@ -517,7 +517,12 @@ function E:PickObject(sx, sy, filter)
   return nil
 end
 
-function E:Terrain(x, y) -- 0 eau, 1 sable, 2 herbe, 3 chemin
+function E:Barre(x, y) -- eau ou lisiere : on ne passe pas
+  local t = self:Terrain(x, y)
+  return t == 0 or t == 4
+end
+
+function E:Terrain(x, y) -- 0 eau, 1 sable, 2 herbe, 3 chemin, 4 lisiere (foret ou falaise)
   local G = self.grid
   if not G then return 2 end
   local n = G.n
@@ -1333,7 +1338,7 @@ function E:SoftAt(x, y, r) local _, s = self:Deepest(x, y, r, "soft") return s e
 function E:TallAt(x, y, r) local _, s = self:Deepest(x, y, r, "tall") return s end
 
 function E:CheckCollision(x, y, r, checkWater)
-  if checkWater and self:Terrain(x, y) == 0 then return true, "water" end
+  if checkWater and self:Barre(x, y) then return true, "water" end
   local d, s = self:Deepest(x, y, r)
   if d then return true, s end
   return false
@@ -1366,7 +1371,7 @@ function E:ResolveMove(ox, oy, nx, ny, r, checkWater)
     end
     -- Coin sans issue : on reste ou on etait
     if not inside and self:Deepest(x, y, r - 0.05) then x, y = px, py end
-    if checkWater and self:Terrain(x, y) == 0 and self:Terrain(px, py) ~= 0 then
+    if checkWater and self:Barre(x, y) and not self:Barre(px, py) then
       -- Rivage : on cherche la direction la plus proche qui reste au sec
       local a, ok = atan2(sx, sy), false
       if sl > 1e-4 then
@@ -1374,7 +1379,7 @@ function E:ResolveMove(ox, oy, nx, ny, r, checkWater)
           local b = a + SHORE[i]
           local l = sl * cos(SHORE[i])
           local tx, ty = px + sin(b) * l, py + cos(b) * l
-          if self:Terrain(tx, ty) ~= 0 and not self:Deepest(tx, ty, r - 0.05) then x, y, ok = tx, ty, true break end
+          if not self:Barre(tx, ty) and not self:Deepest(tx, ty, r - 0.05) then x, y, ok = tx, ty, true break end
         end
       end
       if not ok then x, y = px, py end
@@ -1577,12 +1582,17 @@ function E:Hold(base, o)
 end
 
 function E:DrawSprite(o, f, layer, sub, f2, layer2, sub2)
-  local k = self.F / o._z
+  local k1 = self.cam.k1 -- vue de dessus en place : echelle unique, images posees sur de vrais pixels
+  local k = k1 or self.F / o._z
   local w0 = o.w * k
   local w, h = w0 * (o.wide or 1), o.h * k * (o.squash or 1)
   local fade = o._fade
   if o.grass then h = h * (0.35 + 0.65 * fade) end
   local x, y = o._x - w * 0.5, o._y - h * (1 - o.foot)
+  if k1 and not o.grass then
+    local px = self:PixelSize()
+    x, y = floor(x / px + 0.513) * px, floor(y / px + 0.513) * px
+  end
   if o.cut then h = h * (1 - o.cut) end
   local a = (o.a or 1) * fade * (o._see or 1)
   local rel = (o.heading or o.views) and atan2(o._dx, o._dy) or 0
@@ -2445,16 +2455,16 @@ function E:GrassCell(i, j)
   local ox, oy = Hash(i, j, 1) * G.cs, Hash(i, j, 2) * G.cs
   local x, y = i * G.cs + ox, j * G.cs + oy
   if self:Terrain(x, y) ~= 2 or self:Terrain(x + 5, y) ~= 2 or self:Terrain(x - 5, y) ~= 2 or self:Terrain(x, y + 5) ~= 2 or self:Terrain(x, y - 5) ~= 2 then return false end
-  local d, tall = G.density(x, y)
+  local d, tall, gk = G.density(x, y)
   if Hash(i, j, 3) > d then return false end
   local big, v = Hash(i, j, 4) < tall, 0.90 + 0.16 * Hash(i, j, 5)
-  local s = (big and 19 or 12.5) * (0.85 + 0.35 * Hash(i, j, 6))
+  local s = (big and 19 or 12.5) * (0.85 + 0.35 * Hash(i, j, 6)) * (gk or 1)
   local tn = G.tint or WHITE
   local fr = big and (Hash(i, j, 7) < 0.5 and 1 or 2) or (Hash(i, j, 7) < 0.13 and 3 or 0)
   return {
     kind = "sprite", tex = G.tex, atlas = 2, frame = fr, w = s, h = s, x = x, y = y, ox = ox, oy = oy,
     alt = self:GetHeight(x, y), foot = 0.078, grass = true, sway = big and 0.15 or 0.11,
-    mirror = Hash(i, j, 8) < 0.5, r = v * tn[1], g = v * (0.97 + 0.05 * Hash(i, j, 9)) * tn[2], b = v * tn[3]
+    haute = gk and true or nil, mirror = Hash(i, j, 8) < 0.5, r = v * tn[1], g = v * (0.97 + 0.05 * Hash(i, j, 9)) * tn[2], b = v * tn[3]
   }
 end
 
@@ -2537,7 +2547,7 @@ function E:PushGrassTop()
         if o then
           local rk = o.rank
           if not rk then
-            rk = Hash(im, jm, 11) * (o.h > 15 and 0.42 or 1)
+            rk = Hash(im, jm, 11) * (o.haute and 0.12 or (o.h > 15 and 0.42 or 1))
             o.rank = rk
           end
           local f = (keep - rk) * 8
