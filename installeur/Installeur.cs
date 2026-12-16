@@ -1,0 +1,108 @@
+// Installeur Windows de PokeFly 2.0 : un seul .exe, sans internet. L'archive de l'addon est dans les ressources.
+// Il ne touche qu'au dossier Interface\AddOns\PokeFly2. Essai sans fenetre : Installeur.exe /dossier "<..._forever_>"
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Windows.Forms;
+[assembly: AssemblyTitle("Installer PokeFly 2.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+
+static class Installeur {
+  [STAThread] static int Main(string[] a) {
+    if (a.Length == 2 && a[0] == "/dossier") {
+      try { Installer(a[1], null); return 0; }
+      catch (Exception e) { File.WriteAllText(Path.Combine(Path.GetTempPath(), "PokeFly2-installeur.log"), e.ToString()); return 1; }
+    }
+    Application.EnableVisualStyles();
+    Application.Run(new Fenetre());
+    return 0;
+  }
+
+  public static string Trouver() {
+    string[] lieux = { "World of Warcraft", @"Program Files (x86)\World of Warcraft", @"Program Files\World of Warcraft", @"Games\World of Warcraft", @"Jeux\World of Warcraft", @"Blizzard\World of Warcraft" };
+    foreach (DriveInfo d in DriveInfo.GetDrives()) {
+      if (!d.IsReady) continue;
+      foreach (string l in lieux) { string p = Path.Combine(d.RootDirectory.FullName, l, "_forever_"); if (Directory.Exists(p)) return p; }
+    }
+    return "";
+  }
+
+  public static string Corriger(string p) {
+    p = p.Trim().TrimEnd('\\', '/');
+    if (p.Length > 0 && !Nom(p).Equals("_forever_", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(p, "_forever_"))) p = Path.Combine(p, "_forever_");
+    return p;
+  }
+  static string Nom(string p) { return Path.GetFileName(p); }
+
+  public static int Installer(string cible, Action<string> dire) {
+    Action<string> D = dire ?? delegate { };
+    cible = Corriger(cible);
+    if (!Directory.Exists(cible) || !Nom(cible).Equals("_forever_", StringComparison.OrdinalIgnoreCase))
+      throw new Exception("Choisis le dossier _forever_ de World of Warcraft.");
+    string tmp = Path.Combine(Path.GetTempPath(), "PokeFly2-install-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(tmp);
+    try {
+      D("Préparation...");
+      string arc = Path.Combine(tmp, "pf2.tar.bz2");
+      using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("pf2"))
+      using (FileStream o = File.Create(arc)) s.CopyTo(o);
+      D("Extraction (environ 30 secondes)...");
+      ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"), "-xf pf2.tar.bz2");
+      i.WorkingDirectory = tmp; i.UseShellExecute = false; i.CreateNoWindow = true;
+      using (Process p = Process.Start(i)) { p.WaitForExit(); if (p.ExitCode != 0) throw new Exception("L'extraction a échoué. Windows 10 (2018) ou plus récent est nécessaire."); }
+      DirectoryInfo src = new DirectoryInfo(Path.Combine(tmp, "PokeFly2"));
+      string dest = Path.Combine(cible, "Interface", "AddOns", "PokeFly2");
+      FileInfo[] tous = src.GetFiles("*", SearchOption.AllDirectories);
+      int n = 0;
+      foreach (FileInfo f in tous) {
+        string c = Path.Combine(dest, f.FullName.Substring(src.FullName.Length + 1));
+        Directory.CreateDirectory(Path.GetDirectoryName(c));
+        f.CopyTo(c, true);
+        if (new FileInfo(c).Length != f.Length) throw new Exception("Fichier mal copié : " + c);
+        if (++n % 25 == 0) D("Copie : " + n + " / " + tous.Length);
+      }
+      return n;
+    } finally { try { Directory.Delete(tmp, true); } catch { } }
+  }
+}
+
+class Fenetre : Form {
+  TextBox chemin = new TextBox(); Label etat = new Label(); Button go = new Button(), autre = new Button(); ProgressBar barre = new ProgressBar();
+  public Fenetre() {
+    Text = "Installer PokeFly 2.0"; ClientSize = new Size(560, 250); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
+    StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 10F); BackColor = Color.FromArgb(16, 22, 38); ForeColor = Color.White;
+    Label t = new Label(); t.Text = "PokeFly 2.0"; t.Font = new Font("Segoe UI", 20F, FontStyle.Bold); t.ForeColor = Color.FromArgb(255, 220, 90); t.SetBounds(20, 12, 520, 40);
+    Label l = new Label(); l.Text = "Dossier _forever_ de World of Warcraft :"; l.SetBounds(22, 62, 500, 22);
+    chemin.SetBounds(22, 88, 400, 26); chemin.Text = Installeur.Trouver();
+    Style(autre, "Parcourir...", Color.FromArgb(52, 70, 110)); autre.SetBounds(432, 86, 106, 30);
+    etat.SetBounds(22, 126, 516, 44); etat.Text = chemin.Text == "" ? "WoW n'a pas été trouvé : clique sur Parcourir." : "Prêt à installer.";
+    barre.SetBounds(22, 174, 516, 8); barre.Style = ProgressBarStyle.Marquee; barre.Visible = false;
+    Style(go, "Installer", Color.FromArgb(36, 132, 78)); go.Font = new Font("Segoe UI", 11F, FontStyle.Bold); go.SetBounds(22, 194, 516, 42);
+    autre.Click += delegate {
+      using (FolderBrowserDialog b = new FolderBrowserDialog()) { b.Description = "Choisis le dossier _forever_ de World of Warcraft"; if (b.ShowDialog(this) == DialogResult.OK) chemin.Text = Installeur.Corriger(b.SelectedPath); }
+    };
+    go.Click += delegate { Lancer(); };
+    Controls.AddRange(new Control[] { t, l, chemin, autre, etat, barre, go });
+  }
+  static void Style(Button b, string s, Color c) { b.Text = s; b.BackColor = c; b.ForeColor = Color.White; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; }
+  void Dire(string s) { BeginInvoke((Action)delegate { etat.Text = s; }); }
+  void Lancer() {
+    string c = Installeur.Corriger(chemin.Text);
+    go.Enabled = autre.Enabled = chemin.Enabled = false; barre.Visible = true;
+    Thread th = new Thread((ThreadStart)delegate {
+      string fin; bool ok = false;
+      try {
+        int n = Installeur.Installer(c, Dire); ok = true;
+        fin = "Installé (" + n + " fichiers vérifiés). Quitte complètement WoW, relance-le, puis tape /pf2.";
+        if (!File.Exists(Path.Combine(c, "Interface", "AddOns", "PokeFly", "PokeFly.toc"))) fin += " Sans l'addon PokeFly, l'ancien combat est utilisé.";
+      } catch (Exception e) { fin = "Erreur : " + e.Message; }
+      BeginInvoke((Action)delegate { etat.Text = fin; etat.ForeColor = ok ? Color.FromArgb(120, 240, 150) : Color.FromArgb(255, 130, 120); barre.Visible = false; go.Enabled = autre.Enabled = chemin.Enabled = true; if (ok) go.Text = "Réinstaller"; });
+    });
+    th.IsBackground = true; th.Start();
+  }
+}

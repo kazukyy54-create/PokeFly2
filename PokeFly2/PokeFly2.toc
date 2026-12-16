@@ -1,0 +1,52 @@
+## Interface: 16001
+## Title: PokeFly 2.0
+## Notes: Jeu Pokemon 3D complet en monde ouvert & combats (MoteurFly 4.5 + PokeFly V8) : 386 Pokemon 3D Gen 1 a Emeraude, 8 Mondes 3D lies aux zones de WoW, aventure Switch en 10 chapitres, 16 Arenes et 2 Ligues (Kanto & Hoenn), Sanctuaires Legendaires. Commandes : /pf2, /pokefly2
+## Version: 2.0
+## OptionalDeps: PokeFly
+## SavedVariables: PokeFly2DB
+## SavedVariablesPerCharacter: PokeFly2CharDB
+
+Engine\Monde.lua
+Data\Retro.lua
+Engine\Moteur.lua
+Engine\Effets.lua
+Engine\Formes.lua
+
+Data\Roster.lua
+Data\Data.lua
+Data\Gen3.lua
+Data\World.lua
+Data\Mon.lua
+Data\PokeMeta.lua
+Data\Imports.lua
+
+Core\Types.lua
+Core\Sauvegarde.lua
+Core\Adventure.lua
+Core\Defis.lua
+
+World\Zones.lua
+World\PokeAnim.lua
+World\World3D.lua
+World\Ambiance.lua
+World\Collisions.lua
+World\VueDessus.lua
+World\Imports.lua
+
+Battle\BattleFX3D.lua
+Battle\Battle.lua
+Combat\Espace.lua
+Combat\FX.lua
+Combat\SFX.lua
+Combat\BWData.lua
+Combat\BWData3.lua
+Combat\BW.lua
+Combat\Happy.lua
+Combat\PokeFly.lua
+Combat\Gfx.lua
+Combat\Panels.lua
+Battle\PontPokeFly.lua
+
+UI\Widgets.lua
+UI\Panels.lua
+UI\Main.lua

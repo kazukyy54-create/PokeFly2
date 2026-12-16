@@ -1,0 +1,31 @@
+# PokeFly 2.0
+
+Un jeu Pokémon en monde ouvert dans une fenêtre de World of Warcraft (WoW Forever, interface 16001).
+
+## Télécharger
+Prends `PokeFly2-Installeur.exe` dans la page **Releases**, lance-le, puis quitte et relance complètement WoW.
+Windows peut afficher un avertissement : le fichier n'est pas signé.
+
+Installation à la main : copie le dossier `PokeFly2` dans `World of Warcraft\_forever_\Interface\AddOns`.
+
+## Contenu
+- 8 mondes liés à ta zone WoW, 386 Pokémon (générations 1 à 3)
+- 16 arènes, Ligues de Kanto et de Hoenn, légendaires, 10 chapitres, 3 défis par jour
+- Vue de dessus en style pixel, ou vue 3D (touche V)
+- Combats dans la fenêtre de PokeFly, et sauvegarde commune avec l'addon PokeFly 8.0 s'il est installé
+
+## Commandes
+| Commande | Effet |
+| --- | --- |
+| `/pf2` | ouvrir ou fermer |
+| `/pf2 vue dessus` / `vue 3d` | changer de vue |
+| `/pf2 style pixel` / `style lisse` | changer les images |
+| `/pf2 sauvegarde` | état de la sauvegarde |
+
+ZQSD bouger, Maj courir, E agir, F lancer une Ball, molette zoomer.
+
+## Bon à savoir
+- Cette version n'a pas encore été testée en jeu.
+- Avec PokeFly, les deux sauvegardes s'additionnent au premier lancement : copie ton dossier `WTF` avant.
+- Décor : Poly Haven (CC0), voir `PokeFly2/CREDITS-DECOR.txt`.
+- Projet de fan non officiel. Pokémon appartient à Nintendo, Game Freak et Creatures ; World of Warcraft à Blizzard.

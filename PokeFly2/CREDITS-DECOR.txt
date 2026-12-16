@@ -1,0 +1,17 @@
+Decor 3D (arbres, sapin, rocher, souche, tonneaux)
+Rendus a partir de modeles Poly Haven (https://polyhaven.com), licence CC0 1.0 (domaine public).
+Couleurs, cadrage et densite adaptes pour l'addon.
+
+arbre    : https://polyhaven.com/a/island_tree_01
+arbre_b  : https://polyhaven.com/a/jacaranda_tree
+cerisier : https://polyhaven.com/a/island_tree_02
+bouleau  : https://polyhaven.com/a/tree_small_02
+sapin    : https://polyhaven.com/a/fir_tree_01
+rocher   : https://polyhaven.com/a/rock_moss_set_01
+souche   : https://polyhaven.com/a/tree_stump_01
+tonneau  : https://polyhaven.com/a/wooden_barrels_01
+
+Textures des batiments (Poly Haven, CC0 1.0)
+toits  (f_toit)   : https://polyhaven.com/a/grey_roof_tiles_02
+pierre (f_pierre) : https://polyhaven.com/a/stone_wall
+bois   (f_bois)   : https://polyhaven.com/a/wood_planks
