@@ -39,6 +39,24 @@ static class Installeur {
   }
   static string Nom(string p) { return Path.GetFileName(p); }
 
+  // Version legere (Discord, 10 Mo par fichier) : l'archive est dans des fichiers PokeFly2-partieXX.bin
+  const int PARTIES = 11;
+  const string EMPREINTE = "00f0451aa8e67315d1d4f75d13ee3dfd24d895c9dd4084a730eaa3d3ce23e63b";
+  static void Rassembler(Stream o) {
+    string ici = AppDomain.CurrentDomain.BaseDirectory;
+    string[] lieux = { ici, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") };
+    List<string> manque = new List<string>();
+    for (int i = 1; i <= PARTIES; i++) {
+      string nom = "PokeFly2-partie" + i.ToString("00") + ".bin", p = null;
+      foreach (string l in lieux) if (p == null && File.Exists(Path.Combine(l, nom))) p = Path.Combine(l, nom);
+      if (p == null) manque.Add(i.ToString()); else using (FileStream f = File.OpenRead(p)) f.CopyTo(o);
+    }
+    if (manque.Count > 0) throw new Exception("Mets les " + PARTIES + " parties dans le même dossier que l'installeur. Il manque : " + string.Join(", ", manque.ToArray()) + ".");
+  }
+  static string Empreinte(string f) {
+    using (SHA256 h = SHA256.Create()) using (FileStream s = File.OpenRead(f)) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "").ToLowerInvariant();
+  }
+
   public static int Installer(string cible, Action<string> dire) {
     Action<string> D = dire ?? delegate { };
     cible = Corriger(cible);
@@ -50,7 +68,8 @@ static class Installeur {
       D("Préparation...");
       string arc = Path.Combine(tmp, "pf2.tar.bz2");
       using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("pf2"))
-      using (FileStream o = File.Create(arc)) s.CopyTo(o);
+      using (FileStream o = File.Create(arc)) { if (s != null) s.CopyTo(o); else Rassembler(o); }
+      if (Empreinte(arc) != EMPREINTE) throw new Exception("Une partie est abîmée ou incomplète : retélécharge-les.");
       D("Extraction (environ 30 secondes)...");
       ProcessStartInfo i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "tar.exe"), "-xf pf2.tar.bz2");
       i.WorkingDirectory = tmp; i.UseShellExecute = false; i.CreateNoWindow = true;
