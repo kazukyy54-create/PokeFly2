@@ -748,12 +748,13 @@ function M.GainExpRaw(m, amount, ev)
   end
 end
 
--- XP gen. 1 : floor(base * niveau / 7) / participants, x1,5 contre un dresseur
+-- XP gen. 1 : floor(base * niveau / 7) / participants, x1,5 contre un dresseur ; puis le coup de pouce de PokeFly 2.0
+M.XP_TAUX = 3
 function M.ExpYield(sp, lvl, n, trainer)
   local e = math.floor(D.species[sp].xp * lvl / 7)
   e = math.floor(e / math.max(1, n or 1))
   if trainer then e = math.floor(e * 1.5) end
-  return math.max(1, e)
+  return math.max(1, e) * M.XP_TAUX
 end
 
 -- evolue m en "to" (garde les degats ; nouvelles attaques du niveau actuel)

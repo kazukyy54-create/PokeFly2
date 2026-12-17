@@ -217,7 +217,7 @@ end
 -- ===================== regles d'acces =====================
 function V.Ouverte(id)
   local W, MON = ns.Zones.WORLDS[id], ns.Mon
-  if not W or not W.ville then return true end
+  if not W or not W.ville or W.interieur then return true end
   local P = MON.P
   if P.adv.visited and P.adv.visited[id] then return true end
   local hoenn = W.region == "hoenn"
@@ -234,6 +234,7 @@ end
 -- Ce qu'il faut faire maintenant, dans la ville ou l'on est
 function V.Objectif()
   local W, MON = ns.World3D.worldDef, ns.Mon
+  if W and W.interieur then W = ns.Centre.Origine() W = W and ns.Zones.WORLDS[W.world] end
   if not W or not W.ville or not MON.HasStarter() then return nil end
   local b = MON.Badges(W.region == "hoenn" and "hoenn" or nil)
   if W.badge and not b[W.badge] then
@@ -266,6 +267,7 @@ local function DansHerbe(p, x, y)
 end
 
 function V.Herbe(e, W)
+  if W.interieur then e:SetGrass({ cell = 9, density = function() return 0, 0 end }) return end
   local c, p, solid = e.MAP / 2, W.plan, ns.World3D.solid
   e:SetGrass({ cell = 9, tint = p.palmiers and { 1.30, 1.06, 0.80 } or nil, density = function(x, y)
     if DansHerbe(p, x - c, y - c) then return 1, 0, 1.45 end
@@ -311,6 +313,7 @@ local function Arene(e, W, dx, dy)
 end
 
 function V.Build(e, W, Block)
+  if W.interieur then return ns.Centre.Build(e, W, Block) end
   local W3, B, S, p, d = ns.World3D, ns.Batiments, ns.M.Shapes, W.plan, D[W.id]
   local c = e.MAP / 2
   V.duel, V.sortie = nil, nil
@@ -322,7 +325,7 @@ function V.Build(e, W, Block)
     b.x, b.y = b.x + c, b.y + c
     local dx, dy = B.Poser(e, b, i, Block)
     if b.t == "cabane" then dy = dy - 14 end -- devant l'escalier
-    if b.t == "centre" then W3.AddService("nurse", dx, dy)
+    if b.t == "centre" then ns.Centre.Porte(dx, dy)
     elseif b.t == "boutique" or b.t == "magasin" then W3.AddService("mart", dx, dy)
     elseif b.t == "arene" then Arene(e, W, dx, dy)
     elseif b.t == "labo" and not W.badge then
@@ -435,6 +438,7 @@ local function EnForme()
 end
 
 function V.Update(dt)
+  if ns.World3D.worldDef.interieur then return ns.Centre.Update(dt) end
   local W3, App = ns.World3D, ns.App
   local e, W = W3.e, W3.worldDef
   local c = e.MAP / 2

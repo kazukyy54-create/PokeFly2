@@ -19,7 +19,7 @@ local DIST = 400000       -- recul : teleobjectif extreme, tout garde la meme ta
 local FOV = 0.82
 local ZMIN, ZMAX = 1.45, 3.60
 
-function V.On() return not (PokeFly2DB and PokeFly2DB.vue == "3d") end
+function V.On() return (ns.World3D.worldDef and ns.World3D.worldDef.interieur) or not (PokeFly2DB and PokeFly2DB.vue == "3d") end
 
 function V.Set(top)
   PokeFly2DB = PokeFly2DB or {}
@@ -34,6 +34,7 @@ function V.Zoom(delta) V.zoomT = max(ZMIN, min(ZMAX, V.zoomT * (1 + delta * 0.09
 
 -- Clic droit maintenu : tourne autour du dresseur et change l'inclinaison ; au relachement, retour au nord le plus proche
 function V.Drag(dx, dy)
+  if ns.World3D.worldDef.interieur then return end -- dans une piece, le mur du fond reste au fond
   V.yawT = V.yawT + dx * 0.008
   V.yaw = V.yawT
   V.tiltT = max(0.58, min(1.25, V.tiltT - dy * 0.003))
@@ -92,7 +93,7 @@ function V.Blend(e, C, b, tx, ty, dist, yawTop)
   Put(e, C, fx, fy, yaw, d, kk, C.h / dist + (V.tilt - C.h / dist) * s, ys + (ysTop - ys) * s, s)
 end
 
-local SERVICE = { nurse = true, mart = true, gym = true, portal = true, league = true }
+local SERVICE = { nurse = true, porte = true, soin = true, pc = true, pcduel = true, mart = true, gym = true, portal = true, league = true }
 
 -- Cale un point du monde sur la grille des vrais pixels de l'ecran (seulement camera en place, face a un axe)
 function V.Snap(e, x, y)
@@ -157,7 +158,7 @@ function V.Update(dt)
     for i = 1, #L do
       local l = L[i]
       local t = l.target
-      local ref = t and t.entityRef
+      local ref = t and t.entityRef or l.ref
       if not (ref and ref.kind == "wild") then
         local keep = ref and SERVICE[ref.kind]
         local dx, dy = e:Wrap((t or l).x - W3.x), e:Wrap((t or l).y - W3.y)
@@ -190,7 +191,7 @@ end
 
 -- ===================== mini-carte =====================
 local COL = {
-  nurse = { 1, 0.45, 0.62 }, mart = { 0.35, 0.75, 1 }, gym = { 1, 0.80, 0.25 }, league = { 1, 0.80, 0.25 }, trainer = { 1, 0.48, 0.30 },
+  nurse = { 1, 0.45, 0.62 }, porte = { 1, 0.45, 0.62 }, soin = { 1, 0.45, 0.62 }, pc = { 0.35, 0.75, 1 }, pcduel = { 1, 0.48, 0.30 }, mart = { 0.35, 0.75, 1 }, gym = { 1, 0.80, 0.25 }, league = { 1, 0.80, 0.25 }, trainer = { 1, 0.48, 0.30 },
   prof = { 0.75, 1, 0.65 }, defis = { 0.75, 1, 0.65 }, troc = { 0.75, 1, 0.65 }, portal = { 0.70, 0.55, 1 }, chest = { 1, 0.92, 0.45 }, sanctuary = { 1, 0.50, 1 },
 }
 local SIZE, SPAN = 128, 560 -- cote en unites d'interface, largeur de monde montree

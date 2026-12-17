@@ -1,0 +1,3 @@
+-- Genere par pokefly-tests/centre/images.py : images de l'interieur du Centre, memes noms dans Media et Media\\Retro
+local _, ns = ...
+for _, n in ipairs({ "ville_centre", "ville_centre_2", "ville_centre_3", "c_mur", "c_comptoir", "c_plateau", "c_pc", "c_pc_duel", "c_machine", "c_machine_haut", "c_livres", "c_plante", "soigneuse_0", "soigneuse_1" }) do ns.RETRO[n] = true end

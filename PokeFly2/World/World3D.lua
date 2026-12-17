@@ -338,7 +338,7 @@ end
 
 W3.AddNpcActor, W3.AddPet = AddNpcActor, AddPet
 
-function W3.MaxWilds() return W3.worldDef and W3.worldDef.ville and 9 or 14 end
+function W3.MaxWilds() return W3.worldDef and (W3.worldDef.interieur and 0 or W3.worldDef.ville and 9) or 14 end
 
 -- Place libre la plus proche d'un point : au sec, hors des murs et des gens
 function W3.Libre(x, y, r)
@@ -440,6 +440,7 @@ function W3.LoadWorld(e, worldId, opts)
   W3.e = e
   W3.worldId = W.id
   W3.worldDef = W
+  W3.e.interieur = W.interieur -- pas d'ombres de nuages sous un toit
   W3.wilds, W3.npcs, W3.chests, W3.campfires, W3.smoke, W3.solid = {}, {}, {}, {}, {}, {}
   W3.pets = {}
   W3.partner = nil
@@ -492,7 +493,7 @@ function W3.LoadWorld(e, worldId, opts)
   local Bt = ns.Batiments
   local pcx, pcy = c - 84, c + 66
   local dx1, dy1 = Bt.Poser(e, { t = "centre", x = pcx, y = pcy, w = 74, d = 44 }, 1, Block)
-  W3.AddService("nurse", dx1, dy1)
+  ns.Centre.Porte(dx1, dy1)
   local pmx, pmy = c + 84, c + 66
   local dx2, dy2 = Bt.Poser(e, { t = "boutique", x = pmx, y = pmy, w = 66, d = 42 }, 1, Block)
   W3.AddService("mart", dx2, dy2)
@@ -793,11 +794,12 @@ function W3.LoadWorld(e, worldId, opts)
   end
 
   local savedPos = MON.P and MON.P.adv and MON.P.adv.pos and MON.P.adv.pos[W.id]
-  if savedPos and not opts.resetPos then
+  if savedPos and not opts.resetPos and not opts.at then
     W3.x, W3.y, W3.yaw = savedPos.x or c, savedPos.y or (c - 48), savedPos.yaw or 0
   else
     W3.x, W3.y, W3.yaw = c, c - 48, 0
-    if W.depart then W3.x, W3.y, W3.yaw = c + W.depart[1], c + W.depart[2], pi end
+    if W.depart then W3.x, W3.y, W3.yaw = c + W.depart[1], c + W.depart[2], W.depart[3] or pi end
+    if opts.at then W3.x, W3.y, W3.yaw = opts.at.x, opts.at.y, opts.at.yaw or 0 end
   end
   if W.ville and opts.from then ns.Villes.Arrive(e, W, opts.from) end
   -- Une ancienne position peut tomber dans un nouveau batiment
@@ -822,7 +824,7 @@ function W3.LoadWorld(e, worldId, opts)
   if MON.P and MON.P.adv then
     MON.P.adv.world = W.id
     MON.P.adv.visited = MON.P.adv.visited or {}
-    MON.P.adv.visited[W.id] = true
+    if not W.interieur then MON.P.adv.visited[W.id] = true end
   end
 
   -- Synchronise la camera immediatement
@@ -1092,7 +1094,7 @@ function W3.Update(dt)
   for _, n in ipairs(W3.npcs) do
     local ddx, ddy = e:Wrap(n.x - W3.x), e:Wrap(n.y - W3.y)
     local d = sqrt(ddx * ddx + ddy * ddy)
-    if d < npcBest then
+    if d < npcBest and d < (n.near or 99) then
       npcBest = d
       bestRef = n
     end

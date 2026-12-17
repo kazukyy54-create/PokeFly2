@@ -36,6 +36,7 @@ function A.Hour()
   local W3 = ns.World3D
   local W = W3.worldDef
   if W3.customHour then return W3.customHour end
+  if W and W.interieur then return 11 end -- lumiere du plafond
   if W and (FIXED[W.id] or A.Mode() == "fixe") then return W.id == "volcan" and 17.6 or (W.defaultHour or 11) end
   if A.Mode() == "reel" then return RealHour() end
   return A.clock
@@ -48,6 +49,7 @@ end
 
 -- Texte court pour l'interface : "14 h · Pluie"
 function A.Label()
+  if ns.World3D.worldDef and ns.World3D.worldDef.interieur then return "À l'abri" end
   local e = ns.World3D.e
   local n = e and e.weatherName
   return floor(A.Hour()) .. " h · " .. (n and A.NAMES[n] or (A.IsNight() and "Nuit claire" or "Ciel dégagé"))
@@ -96,6 +98,7 @@ function A.Update(dt)
   local e, W = W3.e, W3.worldDef
   if not e or not W then return end
   A.clock = (A.clock + dt * SPEED) % 24
+  if W.interieur then return end
 
   -- Meteo
   A.wait = A.wait - dt

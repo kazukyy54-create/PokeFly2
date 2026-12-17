@@ -34,10 +34,10 @@ function App.Toast(msg, dur)
 end
 
 -- Boite de dialogue : le texte s'ecrit lettre par lettre, E passe a la suite
-function App.Dialogue(name, lines)
+function App.Dialogue(name, lines, suite) -- suite : ce qui se passe une fois tout lu
   if not App.dialogBox then return end
   if type(lines) == "string" then lines = { lines } end
-  App.dialog = { name = name, lines = lines, i = 1, n = 0, x = ns.World3D.x, y = ns.World3D.y }
+  App.dialog = { name = name, lines = lines, i = 1, n = 0, suite = suite, x = ns.World3D.x, y = ns.World3D.y }
   App.dialogName:SetText(name)
   App.dialogText:SetText("")
   App.dialogBox:Show()
@@ -49,7 +49,11 @@ function App.DialogueNext()
   if not d then return end
   if d.n < #d.lines[d.i] then d.n = #d.lines[d.i] App.dialogText:SetText(d.lines[d.i])
   elseif d.i < #d.lines then d.i, d.n = d.i + 1, 0
-  else App.dialog = nil App.dialogBox:Hide() end
+  else
+    App.dialog = nil
+    App.dialogBox:Hide()
+    if d.suite then d.suite() end
+  end
 end
 
 local function UpdateDialogue(dt)
@@ -413,7 +417,7 @@ function App.BuildUI()
       end
       -- Verifie les evolutions ou nouvelles attaques en attente
       ns.Panels.ProcessPending()
-      if App.open then ns.Audio.Play("explore") end
+      if App.open then App.Theme() end
     end,
   }
 
@@ -425,7 +429,10 @@ function App.BuildUI()
       return
     end
     local handled = false
-    if key == "ESCAPE" then
+    if key == "ESCAPE" and ns.Centre.DuelOuvert() then
+      App.Toast("Ferme d'abord la fenêtre du PC de duel.")
+      handled = true
+    elseif key == "ESCAPE" then
       local anyModal = false
       for k, m in pairs(ns.Panels.modals or {}) do
         if k ~= "starter" and m:IsShown() then m:Hide() anyModal = true end
@@ -508,12 +515,16 @@ function App.BuildUI()
   end)
 end
 
+-- Musique du lieu
+function App.Theme() ns.Audio.Play(ns.World3D.worldDef and ns.World3D.worldDef.interieur and "centre" or "explore") end
+
 function App.SetStyle(pixel)
   PokeFly2DB.style = pixel and "pixel" or "lisse"
   if App.engine then App.engine:SetPixel(pixel) end
 end
 
 function App.ToggleView(top)
+  if ns.World3D.worldDef.interieur then App.Toast("Dans le Centre, la vue reste de dessus.", 2.4) return end
   if top == nil then top = not ns.Vue.On() end
   ns.Vue.Set(top)
   App.Toast(top and "Vue de dessus" or "Vue 3D derrière le dresseur", 1.8)
@@ -523,7 +534,8 @@ function App.UpdatePrompt()
   local ref = ns.World3D.nearest
   if not ref then App.promptBox:Hide() return end
   local txt
-  if ref.kind == "wild" then
+  if ns.Centre.TEXTE[ref.kind] then txt = "[E] " .. ns.Centre.TEXTE[ref.kind]
+  elseif ref.kind == "wild" then
     local info = ns.Roster[ref.mon.sp]
     txt = "[E] Combattre " .. (ref.mon.shiny and "|TInterface\\AddOns\\PokeFly2\\Media\\etoile_croix:14:14|t " or "") .. info.name .. " N." .. ref.mon.lvl .. (ref.sleep and " (endormi)" or "") .. "   |   [F] Lancer Ball rapide"
   elseif ref.kind == "nurse" then txt = "[E] Parler : " .. ref.name .. " (soigner l'équipe)"
@@ -634,7 +646,8 @@ function App.RefreshHUD()
   local W = ns.World3D.worldDef
   if W then
     App.locTitle:SetText(W.name)
-    local wz = W.ville and (W.region == "hoenn" and "Hoenn" or "Kanto") or (ns.World3D.wowZone ~= "" and ns.World3D.wowZone or "Exploration libre")
+    local o = W.interieur and ns.Centre.Origine()
+    local wz = o and ns.Zones.WORLDS[o.world].name or W.ville and (W.region == "hoenn" and "Hoenn" or "Kanto") or (ns.World3D.wowZone ~= "" and ns.World3D.wowZone or "Exploration libre")
     App.locBase = wz
     App.locSub:SetText(App.locBase .. "  ·  " .. ns.Ambiance.Label())
   end
@@ -664,16 +677,19 @@ function App.RefreshHUD()
 end
 
 -- Change de Monde 3D (avec fondu cinematique MoteurFly 4.5)
-function App.TravelTo(worldId, silent, from)
+function App.TravelTo(worldId, silent, from, at)
   if not App.engine then return end
   if ns.Battle.active then return end
-  local ok, why = ns.Villes.Ouverte(worldId)
+  local ok, why = true, nil
+  if not at then ok, why = ns.Villes.Ouverte(worldId) end
   if not ok then App.Toast(why, 5) return end
   App.dialog = nil
   if App.dialogBox then App.dialogBox:Hide() end
   local before = ns.World3D.worldId
-  local W = ns.World3D.LoadWorld(App.engine, worldId, { from = from, resetPos = ns.Zones.WORLDS[worldId] and ns.Zones.WORLDS[worldId].ville })
-  if before ~= ns.World3D.worldId then ns.Defis.Event("travel") end
+  if before == "centre" then local o = ns.Centre.Origine() before = o and o.world end
+  local W = ns.World3D.LoadWorld(App.engine, worldId, { from = from, at = at, resetPos = ns.Zones.WORLDS[worldId] and ns.Zones.WORLDS[worldId].ville })
+  if before ~= ns.World3D.worldId and not W.interieur then ns.Defis.Event("travel") end
+  if App.open then App.Theme() end
   App.engine:Fade(1, 0.01, 0, 0, 0)
   App.engine:Fade(0, 0.55)
   ns.Adventure.CheckProgress()
@@ -708,7 +724,7 @@ function App.Show()
     ns.Panels.Open("starter")
   end
   App.RefreshHUD()
-  if not ns.Battle.external then ns.Audio.Play(ns.Battle.active and "battle" or "explore") end
+  if not ns.Battle.external then if ns.Battle.active then ns.Audio.Play("battle") else App.Theme() end end
   if not PokeFly2DB.vuVilles then
     PokeFly2DB.vuVilles = true
     if ns.Mon.HasStarter() then App.Toast("Nouveau : 18 villes ! Les arènes y ont déménagé. Ouvre la Carte (M) pour y aller.", 9) end

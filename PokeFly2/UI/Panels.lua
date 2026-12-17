@@ -848,6 +848,7 @@ function P.Open(name, opts)
   P.CloseAll(P.modals[name])
   if name == "team" then
     P.teamSwitchMode = opts.switchMode and true or false
+    P.modals.team.title:SetText(opts.pc and "PC de stockage : équipe et boîte" or "Équipe et PC")
     P.RefreshTeam()
   elseif name == "bag" then
     P.modals.bag.mode = opts.shop and "shop" or "bag"

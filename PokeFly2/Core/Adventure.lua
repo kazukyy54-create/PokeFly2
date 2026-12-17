@@ -227,6 +227,8 @@ function A.Interact(ref, uiHooks)
 
   if ref.kind == "wild" then
     return ns.Battle.Start({ kind = "wild", enemyMon = ref.mon, wildRef = ref })
+  elseif ns.Centre.TEXTE[ref.kind] then
+    return ns.Centre.Interact(ref)
   elseif ref.kind == "nurse" then
     MON.HealTeam()
     ns.World3D.RefreshPartner()

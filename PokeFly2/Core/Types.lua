@@ -141,6 +141,7 @@ ns.Audio = Audio
 local MUSIC_FILES = {
   menu = "menu.mp3",
   explore = "menu.mp3",
+  centre = "centre.mp3",
   battle = "battle.mp3",
   boss = "battle6.mp3",
   victory = "victory.mp3",

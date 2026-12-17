@@ -915,7 +915,7 @@ function E:DrawGround()
   local detail = self.Q.detail
   local w2 = W * 0.5 / F
   local top3 = self.tp > 0.5
-  local cs = ((self.Q.clouds or (top3 and self.q >= 3)) and not self.overcast) and 0.28 * (1 - self.night) or 0
+  local cs = ((self.Q.clouds or (top3 and self.q >= 3)) and not self.overcast and not self.interieur) and 0.28 * (1 - self.night) or 0
   local invMAP = self.invMAP
   local texel = self.MAP / 2048
   local invH = 1 / max(1, H - HY)
@@ -1660,7 +1660,7 @@ function E:DrawSprite(o, f, layer, sub, f2, layer2, sub2)
     if doEnv then
       local orr, ogg, obb = o.r or 1, o.g or 1, o.b or 1
       -- Legere modulation par les nuages qui defilent en plein jour
-      if self.Q.clouds and not self.overcast and self.night < 0.4 then
+      if self.Q.clouds and not self.overcast and not self.interieur and self.night < 0.4 then
         local cl = sin((o.x + self.now * 11) * 0.0055) * cos((o.y + self.now * 5) * 0.0055)
         local cm = 0.965 + 0.055 * cl
         r, g, b = r * cm, g * cm, b * cm
@@ -2574,7 +2574,7 @@ end
 -- ===================== visibilite, tri par seaux & rendu =====================
 -- Vue de dessus : o passe-t-il devant le personnage P a l'ecran ?
 function E:Covers(o, P, z, k)
-  if not P or P == o or P.hidden or o.add or o.hero or not P._z or z >= P._z - 4 then return false end
+  if not P or P == o or P.hidden or o.plein or o.add or o.hero or not P._z or z >= P._z - 4 then return false end
   local pk = self.F / P._z
   local px, top, bot = P._x, P._y - P.h * pk * 0.85, P._y - P.h * pk * 0.15
   if o.kind == "sprite" then

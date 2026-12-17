@@ -4,6 +4,7 @@ ns.LOD = { arbre = true, arbre_b = true, cerisier = true, bouleau = true, sapin 
 -- Images a trois tailles : _p (petite), _m (moyenne), sans suffixe (grande)
 ns.MID = {}
 for i = 0, 6 do ns.MID["lumo_" .. i] = true end
+ns.MID.soigneuse_0, ns.MID.soigneuse_1 = true, true
 ns.FOG_ALIAS = { arbre = "arbre_fog" }
 ns.TERRAIN = {
 "1122222222222222221111100000000000000000000000000000000000000001122222222222222222222222222222222222222222222222111111111111100000000000000000000000000000000001",
