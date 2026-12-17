@@ -519,6 +519,7 @@ end
 
 function E:Barre(x, y) -- eau ou lisiere : on ne passe pas
   local t = self:Terrain(x, y)
+  if self.nage then return t ~= 0 end -- sur l'eau (Surf) : c'est la terre qui arrete
   return t == 0 or t == 4
 end
 

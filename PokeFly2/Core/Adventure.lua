@@ -186,17 +186,30 @@ function A.QuickThrow(wildRef)
     or (MON.BagCount("hyperball") > 0 and "hyperball")
   if not key then return false, "Aucune Ball dans ton sac !" end
   local it = MON.ItemByKey(key)
-  MON.BagAdd(key, -1)
+  if not (ns.CallCheatHook and ns.CallCheatHook("KeepBall", key)) then
+    MON.BagAdd(key, -1)
+  end
   local m = wildRef.mon
+  local wildHooked = false
+  if ns.CallCheatHook then
+    local cw = ns.CallCheatHook("Wild", m)
+    if type(cw) == "table" and cw.sp then m = cw end
+    wildHooked = true
+  end
   local st = MON.Stats(m)
   -- Bonus surprise hors combat : simule un Pokemon a 65% PV
   local caught = MON.TryCatch(it, st.hp, math.max(1, math.floor(st.hp * 0.65)), wildRef.sleep and "slp" or nil, MON.Species(m.sp).cr)
+  if ns.CallCheatHook and ns.CallCheatHook("Catch", { sp = m.sp, level = m.lvl, hp = st.hp, maxhp = st.hp, mon = m }, key) then
+    caught = true
+  end
   local e = ns.World3D.e
   if caught then
-    MON.AddMon(m)
+    local captured = MON.DeepCopy and MON.DeepCopy(m) or m
+    if ns.CallCheatHook then ns.CallCheatHook("BeforeCatch", captured) end
+    MON.AddMon(captured)
     MON.P.stats.caught = (MON.P.stats.caught or 0) + 1
     MON.P.adv.quickCatch = (MON.P.adv.quickCatch or 0) + 1
-    if m.shiny then MON.P.stats.shinies = (MON.P.stats.shinies or 0) + 1 end
+    if captured.shiny then MON.P.stats.shinies = (MON.P.stats.shinies or 0) + 1 end
     if e then
       e:Burst({ tex = "etoile_croix", x = wildRef.x, y = wildRef.y, alt = 14, count = 18, speed = 55, vh = 45, size = 11, life = 0.8, r = 1, g = 0.90, b = 0.25, add = true })
       e:FloatText(wildRef.x, wildRef.y, 28, "CAPTURÉ !", { r = 1, g = 0.90, b = 0.25, size = 20, life = 1.3, vh = 20 })
@@ -204,13 +217,13 @@ function A.QuickThrow(wildRef)
     ns.World3D.RemoveWild(wildRef)
     ns.Defis.Event("capture", { quick = true, sleep = wildRef.sleep })
     local notes = A.CheckProgress()
-    return true, ns.Roster[m.sp].name .. " capturé par lancer rapide (" .. it.name .. ") !", notes
+    return true, ns.Roster[captured.sp].name .. " capturé par lancer rapide (" .. it.name .. ") !", notes
   else
     if e then
       e:FloatText(wildRef.x, wildRef.y, 26, "Raté ! Combat !", { r = 1, g = 0.45, b = 0.35, size = 16, life = 1.0, vh = 18 })
     end
     -- S'il s'echappe, le combat s'engage aussitot !
-    ns.Battle.Start({ kind = "wild", enemyMon = m, wildRef = wildRef })
+    ns.Battle.Start({ kind = "wild", enemyMon = m, wildRef = wildRef, cheatWildDone = wildHooked })
     return false, ns.Roster[m.sp].name .. " a esquivé la " .. it.name .. " et attaque !"
   end
 end
@@ -229,6 +242,10 @@ function A.Interact(ref, uiHooks)
     return ns.Battle.Start({ kind = "wild", enemyMon = ref.mon, wildRef = ref })
   elseif ns.Centre.TEXTE[ref.kind] then
     return ns.Centre.Interact(ref)
+  elseif ns.Magasin and ns.Magasin.TEXTE[ref.kind] then
+    return ns.Magasin.Interact(ref)
+  elseif ns.Maison and ns.Maison.TEXTE[ref.kind] then
+    return ns.Maison.Interact(ref)
   elseif ref.kind == "nurse" then
     MON.HealTeam()
     ns.World3D.RefreshPartner()

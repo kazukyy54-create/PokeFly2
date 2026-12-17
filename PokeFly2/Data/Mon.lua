@@ -12,7 +12,8 @@ local M = PokeFlyMon
 local D = PokeFlyData
 local W = PokeFlyWorld
 local R = PokeFlyRoster
-M.VERSION = "2.0"
+M.VERSION = "2.4"
+M.VARIANT = "sans anti-triche"
 M.DBVERSION = 20
 
 -- ========== Hasard du combat (graine partagee en PvP) ==========
@@ -555,10 +556,9 @@ local function NewSid()
 end
 
 local function IsInt(x) return type(x) == "number" and x == mfloor(x) end
--- valeurs impossibles ou marques de triche ; renvoie le motif (texte) ou nil
+-- Controle structurel leger uniquement (sans anti-triche : aucune rejection de cheat, CT/CS ou modification)
 function M.Implausible(m)
   if type(m) ~= "table" then return "donnée invalide" end
-  if m.cheat or m.met == "Code secret" then return "marqué « Code secret » (addon de triche)" end
   local sd = D.species[m.sp]
   if not IsInt(m.sp) or not sd then return "espèce inconnue" end
   if not IsInt(m.lvl) or m.lvl < 1 or m.lvl > 100 then return "niveau impossible (" .. tostring(m.lvl) .. ")" end
@@ -568,21 +568,13 @@ function M.Implausible(m)
     if not IsInt(d) or d < 0 or d > 15 then return "DV impossibles" end
   end
   if type(m.moves) ~= "table" or #m.moves < 1 or #m.moves > 4 then return "attaques impossibles" end
-  local seen = {}
   for i = 1, #m.moves do
-    local id = m.moves[i]
-    if not D.moves[id] or seen[id] then return "attaques impossibles" end
-    seen[id] = true
+    if not D.moves[m.moves[i]] then return "attaques impossibles" end
   end
-  local xp = m.xp
-  if type(xp) ~= "number" or xp < 0 or xp > M.ExpFor(sd.gr, 100) then return "XP impossible" end
-  if m.lvl > 2 and xp < M.ExpFor(sd.gr, m.lvl - 1) then return "XP trop basse pour le niveau " .. m.lvl end
-  if m.happy ~= nil and (type(m.happy) ~= "number" or m.happy < 0 or m.happy > 255) then return "bonheur impossible" end
-  if not IsInt(m.uid) then return "numéro absent" end
   return nil
 end
 
--- signe m (Pokemon de la sauvegarde p, active par defaut)
+-- signe m (conserve par compatibilite de format de sauvegarde)
 function M.Sign(m, p)
   p = p or M.P
   if not p or not p.sid then return end
@@ -590,86 +582,27 @@ function M.Sign(m, p)
 end
 local function Sign(m, p) M.Sign(m, p) end
 
--- nil = verifie ; sinon motif « non vérifié »
-function M.MonProblem(m, p)
-  p = p or M.P
-  local bad = M.Implausible(m)
-  if bad then return bad end
-  if not p or not p.sid or m.sig ~= SigOf(m.sp, m.lvl, m.xp, m.dv, m.moves, m.shiny, m.happy, m.uid, p.sid) then
-    return "signature invalide (ajouté ou modifié hors du jeu)"
-  end
-  if dupMon[m] then return "doublon d'un autre Pokémon" end
-  return nil
-end
-function M.MonOK(m, p) return M.MonProblem(m, p) == nil end
+-- Sans anti-triche : aucun Pokemon n'est marque « non verifie »
+function M.MonProblem(m, p) return nil end
+function M.MonOK(m, p) return true end
 
--- chargement : identifiant de sauvegarde, migration 6.3 -> 6.4 (signature une seule fois), doublons
 function M.SecureProfile(p)
-  local migrate = (p.sigv == nil)
-  if migrate then
-    -- une sauvegarde deja signee dont on a efface la marque de migration : on ne re-signe rien (tentative de blanchiment)
-    for _, m in ipairs(p.box) do if type(m) == "table" and m.sig then migrate = false p.sigTamper = true end end
-  end
   if not p.sid then p.sid = NewSid() end
-  local byUid = {}
-  local flagged = 0
-  for _, m in ipairs(p.box) do
-    if byUid[m.uid] then dupMon[m] = true end
-    byUid[m.uid] = true
-    if migrate and not M.Implausible(m) and not dupMon[m] then Sign(m, p) end
-    if M.MonProblem(m, p) then flagged = flagged + 1 end
-  end
-  if migrate then p.migrated64 = (time and time()) or 0 end
   p.sigv = M.SIGV
-  p.flagged = flagged
-  return flagged
+  p.flagged = 0
+  return 0
 end
 
--- equipe : liste des Pokemon non verifies { { m =, why = } }
-function M.TeamProblems()
-  local r = {}
-  for _, m in ipairs(M.TeamMons()) do
-    local why = M.MonProblem(m)
-    if why then r[#r + 1] = { m = m, why = why } end
-  end
-  return r
-end
+function M.TeamProblems() return {} end
 
--- ===== Validation d'un Pokemon recu en PvP (calcul local, rien n'est cru sur parole) =====
--- attaques permises : apprises par l'espece ou une pre-evolution jusqu'a ce niveau
+-- Attaques permises : toute attaque valide existante (incluant CT, CS et attaques personnalisees)
 function M.MoveLegal(sp, lvl, id)
-  local guard, cur = 0, sp
-  while cur and D.species[cur] and guard < 5 do
-    local learn = D.species[cur].learn
-    for i = 1, #learn, 2 do
-      if learn[i + 1] == id and learn[i] <= lvl then return true end
-    end
-    cur = D.species[cur].from
-    guard = guard + 1
-  end
-  return false
+  return D.moves[id] ~= nil
 end
--- niveau maximal plausible selon les badges : 0 badge -> 70, +4 par badge, 8 badges -> 100 (large : on peut monter
--- de niveau pendant les vols sans faire les arenes ; le vrai controle est la signature)
-function M.PvPLevelCap(badges)
-  badges = math.max(0, math.min(8, tonumber(badges) or 0))
-  return math.min(100, 70 + 4 * badges)
-end
--- x = { sp, lvl, dv, moves, shiny, xp, happy, uid, sid, sig } ; renvoie le motif ou nil
+function M.PvPLevelCap(badges) return 100 end
+-- Validation PvP sans anti-triche : controle structurel uniquement (jamais de blocage par niveau, CT/CS ou signature)
 function M.ValidateRemote(x, badges)
-  local bad = M.Implausible({ sp = x.sp, lvl = x.lvl, dv = x.dv, moves = x.moves, xp = x.xp, happy = x.happy, uid = x.uid })
-  if bad then return bad end
-  local cap = M.PvPLevelCap(badges)
-  if x.lvl > cap then return "niveau " .. x.lvl .. " impossible avec " .. tostring(badges or 0) .. " badge(s) (max " .. cap .. ")" end
-  for _, id in ipairs(x.moves) do
-    if not M.MoveLegal(x.sp, x.lvl, id) then
-      return "attaque « " .. tostring(D.moves[id] and D.moves[id].n or id) .. " » impossible pour cette espèce au niveau " .. x.lvl
-    end
-  end
-  if type(x.sid) ~= "string" or x.sig ~= SigOf(x.sp, x.lvl, x.xp, x.dv, x.moves, x.shiny, x.happy, x.uid, x.sid) then
-    return "signature invalide (Pokémon créé ou modifié hors du jeu)"
-  end
-  return nil
+  return M.Implausible({ sp = x.sp, lvl = x.lvl, dv = x.dv, moves = x.moves, xp = x.xp, happy = x.happy, uid = x.uid })
 end
 
 -- PvP v6.4 : « espece,niveau,dv1.dv2.dv3.dv4,a1.a2.a3.a4,chromatique,xp,bonheur,uid,sid,signature »
@@ -1159,29 +1092,55 @@ function M.BagAdd(k, n)
 end
 function M.Buy(k, qty)
   local it = M.itemByKey[k]
-  qty = qty or 1
-  if not it then return false, "Objet inconnu." end
+  qty = math.max(1, math.floor(tonumber(qty) or 1))
+  if not it or not it.price then return false, "Objet indisponible en boutique." end
+  if it.reusable then
+    if M.BagCount(k) > 0 then return false, "Tu possèdes déjà cette CS (réutilisable à l'infini)." end
+    qty = 1
+  end
   local cost = it.price * qty
   if M.P.money < cost then return false, "Pas assez de Poké Dollars." end
   M.P.money = M.P.money - cost
   M.BagAdd(k, qty)
   return true
 end
+function M.SellPrice(k)
+  local it = M.itemByKey[k]
+  if not it or not it.price or it.reusable or it.master then return nil end
+  return math.max(1, math.floor(it.price * 0.5))
+end
+function M.Sell(k, qty)
+  local price = M.SellPrice(k)
+  if not price then return false, "Cet objet ne peut pas être revendu." end
+  qty = math.max(1, math.floor(tonumber(qty) or 1))
+  local have = M.BagCount(k)
+  if have < qty then return false, "Tu n'en as pas assez dans ton sac." end
+  M.BagAdd(k, -qty)
+  M.P.money = (M.P.money or 0) + price * qty
+  return true, price * qty
+end
 
 -- objet de soin sur un Pokemon (hors combat ou combat) ; o = { hp, maxhp, status } ; renvoie texte ou nil (inutile)
 function M.ItemEffect(it, o)
   if it.kind == "heal" then
-    if o.hp <= 0 or o.hp >= o.maxhp then return nil end
+    if o.hp <= 0 then return nil end
+    local needHp = o.hp < o.maxhp
+    local needSt = it.cureAll and o.status ~= nil
+    if not needHp and not needSt then return nil end
     local before = o.hp
-    o.hp = math.min(o.maxhp, o.hp + it.heal)
-    return "récupère " .. (o.hp - before) .. " PV"
+    o.hp = math.min(o.maxhp, o.hp + (it.heal or 20))
+    if it.cureAll then o.status = nil end
+    if needHp and needSt then return "récupère " .. (o.hp - before) .. " PV et guérit de son statut"
+    elseif needHp then return "récupère " .. (o.hp - before) .. " PV"
+    else return "est soigné de son statut" end
   elseif it.kind == "revive" then
     if o.hp > 0 then return nil end
-    o.hp = math.max(1, math.floor(o.maxhp / 2))
+    o.hp = it.fullRevive and o.maxhp or math.max(1, math.floor(o.maxhp / 2))
     o.status = nil
-    return "est ranimé"
+    return it.fullRevive and "est ranimé avec tous ses PV" or "est ranimé"
   elseif it.kind == "cure" then
     if not o.status then return nil end
+    if it.cureStatus and o.status ~= it.cureStatus then return nil end
     o.status = nil
     return "est soigné de son statut"
   end
@@ -1196,6 +1155,31 @@ function M.UseItemOnMon(k, m)
     if not to then return false, "Ça n'a aucun effet." end
     M.BagAdd(k, -1)
     return true, "evo", to
+  end
+  if it.kind == "pp" then
+    local restored = false
+    m.pp = m.pp or {}
+    for i = 1, #(m.moves or {}) do
+      local d = D.moves[m.moves[i]]
+      if d and (m.pp[i] or 0) < d.pp then
+        m.pp[i] = d.pp
+        restored = true
+      end
+    end
+    if not restored then return false, "Ses PP sont déjà au maximum." end
+    M.BagAdd(k, -1)
+    return true, "récupère tous ses PP"
+  end
+  if it.kind == "candy" then
+    if m.lvl >= 100 then return false, "Déjà au niveau 100." end
+    local gr = D.species[m.sp].gr
+    local need = math.max(1, M.ExpFor(gr, m.lvl + 1) - (m.xp or 0))
+    M.GainExp(m, need)
+    M.BagAdd(k, -1)
+    return true, "monte au niveau " .. m.lvl
+  end
+  if it.kind == "ct" or it.kind == "cs" then
+    return false, "Utilise l'onglet CT & CS pour enseigner cette attaque."
   end
   if it.kind == "ball" then return false, "À utiliser en combat sauvage." end
   local o = { hp = m.hp, maxhp = M.Stats(m).hp, status = m.st }

@@ -255,42 +255,115 @@ function P.Init(root, callbacks)
   end
 
   -- =========================================================================
-  -- 3. SAC & BOUTIQUE POKE MART
+  -- 3. SAC, BOUTIQUE POKE MART (RESSOURCES) & COMPTOIR CT / CS (FAÇON GAME BOY)
   -- =========================================================================
   do
-    local f = BaseModal(root, "Sac & Boutique Poké Mart", 880, 520)
+    local f = BaseModal(root, "Sac & Boutique Poké Mart", 900, 540)
     P.modals.bag = f
-    f.mode = "bag" -- "bag" ou "shop"
-    f.cat = "all"
+    f.mode = "bag" -- "bag" | "bag_ctcs" | "shop" | "sell" | "shop_ctcs"
+    f.ctFilter = "all" -- "all" | "cs" | "ct"
+    f.bagPage = 1
+
+    local function PlaySfx(nom)
+      if PlaySoundFile and ns.Audio and ns.Audio.Enabled and ns.Audio.Enabled() then
+        pcall(PlaySoundFile, ns.Types.SOUND_DIR .. nom .. ".ogg", "SFX")
+      end
+    end
 
     local moneyTxt = W.Text(f, 14, "3 000 P$", 1, 0.88, 0.30)
     moneyTxt:SetPoint("TOPRIGHT", f, "TOPRIGHT", -104, -10)
 
-    local tabBag = W.Button(f, 120, 28, "Mon sac", 0.22, 0.48, 0.82, function() f.mode = "bag" P.RefreshBag() end)
+    local tabBag = W.Button(f, 110, 26, "Mon sac", 0.22, 0.48, 0.82, function() f.mode = "bag" f.bagPage = 1 P.RefreshBag() end)
     tabBag:SetPoint("TOPLEFT", f, "TOPLEFT", 18, -46)
-    local tabShop = W.Button(f, 126, 26, "Boutique Mart", 0.20, 0.60, 0.42, function() f.mode = "shop" P.RefreshBag() end)
-    tabShop:SetPoint("LEFT", tabBag, "RIGHT", 8, 0)
+    local tabBagCT = W.Button(f, 118, 26, "Mes CT & CS", 0.48, 0.30, 0.78, function() f.mode = "bag_ctcs" f.bagPage = 1 P.RefreshBag() end)
+    tabBagCT:SetPoint("LEFT", tabBag, "RIGHT", 6, 0)
+    local tabShop = W.Button(f, 132, 26, "Mart Ressources", 0.18, 0.56, 0.38, function() f.mode = "shop" f.bagPage = 1 P.RefreshBag() end)
+    tabShop:SetPoint("LEFT", tabBagCT, "RIGHT", 6, 0)
+    local tabSell = W.Button(f, 114, 26, "Vendre (50%)", 0.66, 0.44, 0.16, function() f.mode = "sell" f.bagPage = 1 P.RefreshBag() end)
+    tabSell:SetPoint("LEFT", tabShop, "RIGHT", 6, 0)
+    local tabCT = W.Button(f, 134, 26, "Boutique CT & CS", 0.58, 0.24, 0.74, function() f.mode = "shop_ctcs" f.bagPage = 1 P.RefreshBag() end)
+    tabCT:SetPoint("LEFT", tabSell, "RIGHT", 6, 0)
+
+    -- Sous-filtres CT & CS (visible uniquement dans les onglets CT/CS)
+    local ctFilters = {}
+    for idx, flt in ipairs({ { "all", "Toutes" }, { "cs", "CS (∞)" }, { "ct", "CT" } }) do
+      local fb = W.Button(f, 64, 22, flt[2], 0.30, 0.22, 0.48, function()
+        f.ctFilter = flt[1]
+        f.bagPage = 1
+        P.RefreshBag()
+      end)
+      fb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -18 - (3 - idx) * 68, -48)
+      fb:Hide()
+      ctFilters[flt[1]] = fb
+    end
 
     local rows = {}
-    for i = 1, 16 do
+    for i = 1, 14 do
       local col = (i - 1) % 2
       local row = math.floor((i - 1) / 2)
-      local r = W.Panel(f, 412, 48, 0.08, 0.11, 0.18, 0.92)
-      r:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + col * 424, -84 - row * 52)
+      local r = W.Panel(f, 424, 52, 0.08, 0.11, 0.18, 0.92)
+      r:SetPoint("TOPLEFT", f, "TOPLEFT", 18 + col * 436, -82 - row * 56)
       r.name = W.Text(r, 13, "", 1, 0.95, 0.85)
-      r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 10, -6)
-      r.desc = W.Text(r, 10, "", 0.72, 0.80, 0.88)
-      r.desc:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
-      r.desc:SetWidth(285)
+      r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 10, -7)
+      r.desc = W.Text(r, 10, "", 0.74, 0.82, 0.90)
+      r.desc:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -3)
+      r.desc:SetWidth(258)
       r.desc:SetJustifyH("LEFT")
-      r.act = W.Button(r, 98, 28, "Utiliser", 0.22, 0.56, 0.34, function()
+
+      -- Bouton secondaire (x5 en boutique ressources, ou Enseigner en boutique CT/CS)
+      r.act2 = W.Button(r, 62, 26, "×5", 0.24, 0.44, 0.72, function()
         if not r.itemKey then return end
         local MON = ns.Mon
         if f.mode == "shop" then
-          local ok, msg = MON.Buy(r.itemKey, 1)
-          if P.cb.toast then P.cb.toast(ok and ("Acheté : " .. MON.ItemByKey(r.itemKey).name .. " !") or msg) end
+          local ok, msg = MON.Buy(r.itemKey, 5)
+          if ok then PlaySfx("achat") end
+          if P.cb.toast then P.cb.toast(ok and ("Acheté : 5× " .. MON.ItemByKey(r.itemKey).name .. " !") or msg) end
           P.RefreshBag()
           if P.cb.onRefresh then P.cb.onRefresh() end
+        elseif f.mode == "shop_ctcs" then
+          if MON.BagCount(r.itemKey) > 0 then P.OpenTeach(r.itemKey) end
+        elseif f.mode == "sell" then
+          local qty = math.min(5, MON.BagCount(r.itemKey))
+          if qty > 0 then
+            local ok, gain = MON.Sell(r.itemKey, qty)
+            if ok then PlaySfx("achat") end
+            if P.cb.toast then P.cb.toast(ok and ("Vendu " .. qty .. "× " .. MON.ItemByKey(r.itemKey).name .. " (+" .. gain .. " P$)") or tostring(gain)) end
+            P.RefreshBag()
+            if P.cb.onRefresh then P.cb.onRefresh() end
+          end
+        end
+      end)
+      r.act2:SetPoint("RIGHT", r, "RIGHT", -104, 0)
+      r.act2:Hide()
+
+      r.act = W.Button(r, 90, 26, "Utiliser", 0.22, 0.56, 0.34, function()
+        if not r.itemKey then return end
+        local MON = ns.Mon
+        if f.mode == "shop" or f.mode == "shop_ctcs" then
+          local ok, msg = MON.Buy(r.itemKey, 1)
+          if ok then PlaySfx("achat") end
+          local it = MON.ItemByKey(r.itemKey)
+          if P.cb.toast then
+            if ok then
+              P.cb.toast("Acheté : " .. it.name .. (it.reusable and " (réutilisable à l'infini !)" or " !"))
+            else
+              P.cb.toast(msg)
+            end
+          end
+          P.RefreshBag()
+          if P.cb.onRefresh then P.cb.onRefresh() end
+        elseif f.mode == "sell" then
+          local ok, gain = MON.Sell(r.itemKey, 1)
+          if ok then PlaySfx("achat") end
+          if P.cb.toast then P.cb.toast(ok and ("Vendu : " .. MON.ItemByKey(r.itemKey).name .. " (+" .. gain .. " P$)") or tostring(gain)) end
+          P.RefreshBag()
+          if P.cb.onRefresh then P.cb.onRefresh() end
+        elseif f.mode == "bag_ctcs" then
+          if ns.Battle.active then
+            if P.cb.toast then P.cb.toast("Les CT et CS s'enseignent hors combat.") end
+          else
+            P.OpenTeach(r.itemKey)
+          end
         else
           local it = MON.ItemByKey(r.itemKey)
           if ns.Battle.active then
@@ -330,42 +403,134 @@ function P.Init(root, callbacks)
       rows[i] = r
     end
 
-    f.bagPage = 1
-    local bPrev = W.Button(f, 70, 22, "< Prec", 0.20, 0.26, 0.38, function() f.bagPage = math.max(1, f.bagPage - 1) P.RefreshBag() end)
-    bPrev:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 10)
-    local bNext = W.Button(f, 70, 22, "Suiv >", 0.20, 0.26, 0.38, function() f.bagPage = f.bagPage + 1 P.RefreshBag() end)
+    local bPrev = W.Button(f, 76, 24, "< Prec", 0.20, 0.26, 0.38, function() f.bagPage = math.max(1, f.bagPage - 1) P.RefreshBag() end)
+    bPrev:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 18, 12)
+    local bNext = W.Button(f, 76, 24, "Suiv >", 0.20, 0.26, 0.38, function() f.bagPage = f.bagPage + 1 P.RefreshBag() end)
     bNext:SetPoint("LEFT", bPrev, "RIGHT", 8, 0)
+    local bPageTxt = W.Text(f, 12, "Page 1/1", 0.80, 0.88, 0.96)
+    bPageTxt:SetPoint("LEFT", bNext, "RIGHT", 14, 0)
+    local bHint = W.Text(f, 11, "", 0.72, 0.84, 0.96)
+    bHint:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -18, 16)
 
     function P.RefreshBag()
       local MON = ns.Mon
       moneyTxt:SetText((MON.P.money or 0) .. " P$")
-      tabBag:SetAlpha(f.mode == "bag" and 1 or 0.55)
-      tabShop:SetAlpha(f.mode == "shop" and 1 or 0.55)
-      local list = {}
-      for _, it in ipairs(ns.World.items) do
-        if f.mode == "shop" then
-          if it.price then list[#list + 1] = it end
+      tabBag:SetAlpha(f.mode == "bag" and 1 or 0.52)
+      tabBagCT:SetAlpha(f.mode == "bag_ctcs" and 1 or 0.52)
+      tabShop:SetAlpha(f.mode == "shop" and 1 or 0.52)
+      tabSell:SetAlpha(f.mode == "sell" and 1 or 0.52)
+      tabCT:SetAlpha(f.mode == "shop_ctcs" and 1 or 0.52)
+
+      local isCTMode = (f.mode == "shop_ctcs" or f.mode == "bag_ctcs")
+      for k, fb in pairs(ctFilters) do
+        if isCTMode then
+          fb:Show()
+          fb:SetAlpha(f.ctFilter == k and 1 or 0.48)
         else
-          if MON.BagCount(it.key) > 0 then list[#list + 1] = it end
+          fb:Hide()
         end
       end
-      local maxP = math.max(1, math.ceil(#list / 16))
+
+      if f.mode == "shop" then
+        f.title:SetText("Poké Mart — Ressources basiques (Vendeur Léo)")
+        bHint:SetText("Balls, Potions, Antidotes, Rappels & Pierres · Achat ×1 ou ×5")
+      elseif f.mode == "sell" then
+        f.title:SetText("Poké Mart — Revente d'objets (50 % du prix)")
+        bHint:SetText("Les CS et Master Balls ne peuvent pas être revendues.")
+      elseif f.mode == "shop_ctcs" then
+        f.title:SetText("Poké Mart — Boutique CT & CS (Spécialiste Clara)")
+        bHint:SetText("CT = usage unique · CS = réutilisable à l'infini (∞)")
+      elseif f.mode == "bag_ctcs" then
+        f.title:SetText("Mon sac — Capsules CT & CS")
+        bHint:SetText("Clique sur « Enseigner » pour apprendre une attaque à un Pokémon.")
+      else
+        f.title:SetText("Mon sac — Objets")
+        bHint:SetText("Utilise tes soins, pierres et Super Bonbons hors combat.")
+      end
+
+      local list = {}
+      for _, it in ipairs(ns.World.items) do
+        local isTM = (it.kind == "ct" or it.kind == "cs")
+        if f.mode == "shop" then
+          if it.price and not isTM then list[#list + 1] = it end
+        elseif f.mode == "sell" then
+          if MON.BagCount(it.key) > 0 and MON.SellPrice(it.key) then list[#list + 1] = it end
+        elseif f.mode == "shop_ctcs" then
+          if isTM and it.price and (f.ctFilter == "all" or it.kind == f.ctFilter) then list[#list + 1] = it end
+        elseif f.mode == "bag_ctcs" then
+          if isTM and MON.BagCount(it.key) > 0 and (f.ctFilter == "all" or it.kind == f.ctFilter) then list[#list + 1] = it end
+        else
+          if not isTM and MON.BagCount(it.key) > 0 then list[#list + 1] = it end
+        end
+      end
+
+      local maxP = math.max(1, math.ceil(#list / 14))
       if f.bagPage > maxP then f.bagPage = maxP end
-      local off = (f.bagPage - 1) * 16
-      for i = 1, 16 do
+      bPageTxt:SetText("Page " .. f.bagPage .. "/" .. maxP .. "  (" .. #list .. ")")
+      local off = (f.bagPage - 1) * 14
+      for i = 1, 14 do
         local r = rows[i]
         local it = list[off + i]
         if it then
           local cnt = MON.BagCount(it.key)
           r.itemKey = it.key
-          r.name:SetText(it.name .. (cnt > 0 and ("  (x" .. cnt .. ")") or ""))
+          local badge = ""
+          if cnt > 0 then badge = it.reusable and "  [∞]" or ("  (×" .. cnt .. ")") end
+          r.name:SetText(it.name .. badge)
           r.desc:SetText(it.desc or "")
+
+          if it.moveType and ns.Types.COLORS[it.moveType] then
+            local tc = ns.Types.COLORS[it.moveType]
+            r:SetBorderColor(tc[1], tc[2], tc[3], 0.72)
+          else
+            r:SetBorderColor(0.28, 0.56, 0.85, 0.45)
+          end
+
           if f.mode == "shop" then
             r.act.text:SetText(it.price .. " P$")
-            r.act:SetColor(0.20, 0.56, 0.36)
+            r.act:SetColor(0.18, 0.56, 0.36)
+            r.act:SetAlpha((MON.P.money or 0) >= it.price and 1 or 0.48)
+            r.act2.text:SetText("×5")
+            r.act2:SetColor(0.20, 0.44, 0.74)
+            r.act2:SetAlpha((MON.P.money or 0) >= it.price * 5 and 1 or 0.48)
+            r.act2:Show()
+          elseif f.mode == "sell" then
+            local sp = MON.SellPrice(it.key) or 0
+            r.act.text:SetText("+" .. sp .. " P$")
+            r.act:SetColor(0.68, 0.46, 0.16)
+            r.act:SetAlpha(1)
+            r.act2.text:SetText("V.×5")
+            r.act2:SetColor(0.56, 0.34, 0.14)
+            r.act2:SetAlpha(cnt >= 2 and 1 or 0.45)
+            r.act2:Show()
+          elseif f.mode == "shop_ctcs" then
+            if it.reusable and cnt > 0 then
+              r.act.text:SetText("Acquise ∞")
+              r.act:SetColor(0.30, 0.34, 0.44)
+              r.act:SetAlpha(0.60)
+            else
+              r.act.text:SetText(it.price .. " P$")
+              r.act:SetColor(0.54, 0.24, 0.72)
+              r.act:SetAlpha((MON.P.money or 0) >= it.price and 1 or 0.48)
+            end
+            if cnt > 0 then
+              r.act2.text:SetText("Appr.")
+              r.act2:SetColor(0.20, 0.56, 0.36)
+              r.act2:SetAlpha(1)
+              r.act2:Show()
+            else
+              r.act2:Hide()
+            end
+          elseif f.mode == "bag_ctcs" then
+            r.act.text:SetText("Enseigner")
+            r.act:SetColor(0.52, 0.26, 0.74)
+            r.act:SetAlpha(1)
+            r.act2:Hide()
           else
             r.act.text:SetText(it.kind == "ball" and "Lancer" or "Utiliser")
             r.act:SetColor(0.24, 0.48, 0.80)
+            r.act:SetAlpha(1)
+            r.act2:Hide()
           end
           r:Show()
         else
@@ -373,6 +538,152 @@ function P.Init(root, callbacks)
           r:Hide()
         end
       end
+    end
+
+    -- =========================================================================
+    -- 3b. MODAL D'ENSEIGNEMENT DE CT / CS (FAÇON GAME BOY : CHOIX POKÉMON + REMPLACEMENT)
+    -- =========================================================================
+    local tf = BaseModal(root, "Enseigner une CT / CS", 680, 440)
+    P.modals.teach = tf
+    tf:SetFrameLevel((f:GetFrameLevel() or 50) + 12)
+
+    local tSub = W.Text(tf, 13, "", 0.88, 0.94, 1.0)
+    tSub:SetPoint("TOPLEFT", tf, "TOPLEFT", 20, -48)
+    tSub:SetWidth(640)
+    tSub:SetJustifyH("LEFT")
+
+    local teamPick = {}
+    for i = 1, 6 do
+      local col = (i - 1) % 2
+      local row = math.floor((i - 1) / 2)
+      local c = W.Panel(tf, 314, 96, 0.08, 0.11, 0.18, 0.94)
+      c:SetPoint("TOPLEFT", tf, "TOPLEFT", 20 + col * 326, -86 - row * 106)
+      c.icon = W.PokeIcon(c, 60)
+      c.icon:SetPoint("LEFT", c, "LEFT", 8, 0)
+      c.nm = W.Text(c, 13, "", 1, 1, 1)
+      c.nm:SetPoint("TOPLEFT", c, "TOPLEFT", 76, -10)
+      c.st = W.Text(c, 11, "", 0.65, 0.95, 0.70)
+      c.st:SetPoint("TOPLEFT", c.nm, "BOTTOMLEFT", 0, -4)
+      c.mv = W.Text(c, 10, "", 0.76, 0.82, 0.90)
+      c.mv:SetPoint("TOPLEFT", c.st, "BOTTOMLEFT", 0, -4)
+      c.mv:SetWidth(152)
+      c.mv:SetJustifyH("LEFT")
+      c.btn = W.Button(c, 74, 28, "Choisir", 0.22, 0.56, 0.34, function()
+        if not (c.mon and tf.key) then return end
+        local ok, msg = ns.CTCS.Teach(c.mon, tf.key)
+        if ok then
+          if P.cb.toast then P.cb.toast(msg, 4.5) end
+          tf:Hide()
+          P.RefreshBag()
+          if P.cb.onRefresh then P.cb.onRefresh() end
+        elseif msg == "FULL" then
+          tf.replaceMon = c.mon
+          P.RefreshTeach()
+        else
+          if P.cb.toast then P.cb.toast(msg) end
+        end
+      end)
+      c.btn:SetPoint("RIGHT", c, "RIGHT", -10, 0)
+      teamPick[i] = c
+    end
+
+    -- Boutons de remplacement (quand le Pokémon connaît déjà 4 attaques)
+    local repBtns = {}
+    for i = 1, 4 do
+      local col = (i - 1) % 2
+      local row = math.floor((i - 1) / 2)
+      local b = W.Button(tf, 304, 62, "", 0.22, 0.30, 0.48, function()
+        if not (tf.replaceMon and tf.key) then return end
+        local ok, msg = ns.CTCS.Teach(tf.replaceMon, tf.key, i)
+        if P.cb.toast then P.cb.toast(msg, 4.5) end
+        tf.replaceMon = nil
+        tf:Hide()
+        P.RefreshBag()
+        if P.cb.onRefresh then P.cb.onRefresh() end
+      end)
+      b:SetPoint("TOPLEFT", tf, "TOPLEFT", 28 + col * 316, -126 - row * 74)
+      b:Hide()
+      repBtns[i] = b
+    end
+    local repBack = W.Button(tf, 180, 32, "Retour au choix", 0.44, 0.24, 0.24, function()
+      tf.replaceMon = nil
+      P.RefreshTeach()
+    end)
+    repBack:SetPoint("BOTTOM", tf, "BOTTOM", 0, 22)
+    repBack:Hide()
+
+    function P.RefreshTeach()
+      local MON, CT = ns.Mon, ns.CTCS
+      local entry = tf.key and CT.BY_KEY[tf.key]
+      if not entry then tf:Hide() return end
+      tf.title:SetText(entry.name .. "  ·  " .. entry.moveTypeFr)
+
+      if tf.replaceMon then
+        local m = tf.replaceMon
+        local pName = MON.Info(m.sp).name
+        tSub:SetText(pName .. " connaît déjà 4 attaques ! Choisis celle à oublier pour apprendre " .. entry.moveName .. " (" .. entry.moveTypeFr .. ", Force " .. entry.power .. ") :")
+        for i = 1, 6 do teamPick[i]:Hide() end
+        for i = 1, 4 do
+          local mid = m.moves[i]
+          local mv = mid and ns.Data.moves[mid]
+          local b = repBtns[i]
+          if mv then
+            local tc = ns.Types.COLORS[mv.t] or { 0.3, 0.35, 0.45 }
+            b:SetColor(tc[1] * 0.65, tc[2] * 0.65, tc[3] * 0.65)
+            b.text:SetText("Oublier : " .. mv.n .. "\n" .. (ns.Types.FR[mv.t] or mv.t) .. (mv.p > 0 and (" · Force " .. mv.p) or " · Statut") .. " · PP " .. mv.pp)
+            b:Show()
+          else
+            b:Hide()
+          end
+        end
+        repBack:Show()
+        return
+      end
+
+      for i = 1, 4 do repBtns[i]:Hide() end
+      repBack:Hide()
+      tSub:SetText(entry.desc .. " — Choisis un Pokémon de ton équipe :")
+      local team = MON.TeamMons()
+      for i = 1, 6 do
+        local c = teamPick[i]
+        local m = team[i]
+        if m then
+          local ok, why = CT.CanLearn(m, tf.key)
+          c.mon = m
+          c.icon:SetSpecies(m.sp, m.shiny)
+          c.nm:SetText(MON.Info(m.sp).name .. "  N." .. m.lvl)
+          local mNames = {}
+          for _, id in ipairs(m.moves or {}) do
+            local mv = ns.Data.moves[id]
+            if mv then mNames[#mNames + 1] = mv.n end
+          end
+          c.mv:SetText(table.concat(mNames, ", "))
+          if ok then
+            c.st:SetText("Compatible")
+            c.st:SetTextColor(0.42, 0.96, 0.56)
+            c.btn:SetColor(0.20, 0.56, 0.36)
+            c.btn:SetAlpha(1)
+            c.btn:Enable()
+          else
+            c.st:SetText(why or "Incompatible")
+            c.st:SetTextColor(0.96, 0.46, 0.42)
+            c.btn:SetColor(0.30, 0.30, 0.36)
+            c.btn:SetAlpha(0.45)
+            c.btn:Disable()
+          end
+          c:Show()
+        else
+          c.mon = nil
+          c:Hide()
+        end
+      end
+    end
+
+    function P.OpenTeach(key)
+      tf.key = key
+      tf.replaceMon = nil
+      P.RefreshTeach()
+      tf:Show()
     end
   end
 
@@ -851,7 +1162,8 @@ function P.Open(name, opts)
     P.modals.team.title:SetText(opts.pc and "PC de stockage : équipe et boîte" or "Équipe et PC")
     P.RefreshTeam()
   elseif name == "bag" then
-    P.modals.bag.mode = opts.shop and "shop" or "bag"
+    P.modals.bag.mode = opts.ctcs and "shop_ctcs" or (opts.sell and "sell" or (opts.shop and "shop" or "bag"))
+    P.modals.bag.bagPage = 1
     P.RefreshBag()
   elseif name == "dex" then
     P.RefreshDex()
@@ -863,4 +1175,15 @@ function P.Open(name, opts)
     P.RefreshAdventure()
   end
   if P.modals[name] then P.modals[name]:Show() end
+end
+
+function P.RefreshOpen()
+  if not P.modals then return end
+  if P.modals.team and P.modals.team:IsShown() and P.RefreshTeam then P.RefreshTeam() end
+  if P.modals.bag and P.modals.bag:IsShown() and P.RefreshBag then P.RefreshBag() end
+  if P.modals.teach and P.modals.teach:IsShown() and P.RefreshTeach then P.RefreshTeach() end
+  if P.modals.dex and P.modals.dex:IsShown() and P.RefreshDex then P.RefreshDex() end
+  if P.modals.worlds and P.modals.worlds:IsShown() and P.RefreshWorlds then P.RefreshWorlds() end
+  if P.modals.adventure and P.modals.adventure:IsShown() and P.RefreshAdventure then P.RefreshAdventure() end
+  if P.modals.defis and P.modals.defis:IsShown() and P.RefreshDefis then P.RefreshDefis() end
 end

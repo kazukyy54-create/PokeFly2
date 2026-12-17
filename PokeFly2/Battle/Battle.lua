@@ -10,6 +10,11 @@ local B = {
 }
 ns.Battle = B
 
+local function Hook(name, ...)
+  if ns.CallCheatHook then return ns.CallCheatHook(name, ...) end
+  return nil
+end
+
 local STAGE = {
   [-6] = 0.25, [-5] = 0.28, [-4] = 0.33, [-3] = 0.40, [-2] = 0.50, [-1] = 0.66, [0] = 1,
   [1] = 1.5, [2] = 2, [3] = 2.5, [4] = 3, [5] = 3.5, [6] = 4,
@@ -131,6 +136,8 @@ local function Eff(v, stage) return math.max(1, math.floor(v * STAGE[stage or 0]
 local function EffSpeed(b)
   local s = Eff(b.stats.spe, b.stages.spe)
   if b.status == "par" then s = math.max(1, math.floor(s / 4)) end
+  local hs = Hook("Speed", b, s)
+  if type(hs) == "number" then s = math.max(1, math.floor(hs)) end
   return s
 end
 
@@ -146,13 +153,19 @@ end
 function B.CalcDamage(att, def, move, typeless)
   local T, MON = ns.Types, ns.Mon
   local mult = typeless and 1 or T.Mult(move.t, def.types)
-  if mult == 0 then return 0, 0, false end
+  if mult == 0 then
+    if not typeless and Hook("Pierce", att, def) then
+      mult = 1
+    else
+      return 0, 0, false
+    end
+  end
   local special = (not typeless) and MON.SPECIAL_TYPES[move.t]
   local crit = false
   if not typeless then
     local th = math.floor(MON.Species(att.sp).s[4] / 2)
     if move.hc then th = math.min(255, th * 8) end
-    crit = MON.Rint(0, 255) < th
+    crit = (MON.Rint(0, 255) < th) or (Hook("Crit", att) and true or false)
   end
   local L = att.level
   if crit then L = L * 2 end
@@ -173,10 +186,17 @@ function B.CalcDamage(att, def, move, typeless)
   if (not typeless) and T.HasType(att.types, move.t) then dmg = math.floor(dmg * 1.5) end
   dmg = math.floor(dmg * mult)
   if dmg > 1 and not typeless then dmg = math.floor(dmg * MON.Rint(217, 255) / 255) end
-  return math.max(1, dmg), mult, crit
+  dmg = math.max(1, dmg)
+  if not typeless then
+    local hd = Hook("Damage", att, def, dmg, move)
+    if type(hd) == "number" then dmg = math.max(0, math.floor(hd)) end
+  end
+  return dmg, mult, crit
 end
 
 local function Hits(att, def, move)
+  local hh = Hook("Hit", att, def)
+  if hh ~= nil then return hh and true or false end
   if not move.a then return true end
   local acc = math.floor(move.a * 255 / 100)
   acc = math.floor(acc * STAGE[att.stages.acc] * STAGE[-def.stages.eva])
@@ -194,6 +214,10 @@ local function TryInflict(def, move, pure)
   local MON, T = ns.Mon, ns.Types
   local st = move.st
   if not st or def.hp <= 0 then return end
+  if Hook("Status", def) then
+    if pure then Log("Mais cela échoue !") end
+    return
+  end
   local chance = move.ch or 100
   if st == "cnf" then
     if def.cnf > 0 then if pure then Log(DName(def) .. " est déjà confus !") end return end
@@ -289,12 +313,15 @@ local function Residual(p, other)
   local did = false
   if p.status == "psn" or p.status == "brn" then
     local d = math.max(1, math.floor(p.maxhp / 16))
-    p.hp = math.max(0, p.hp - d)
-    ns.BattleFX3D.PlayHit(p.side, d, 1, false, p.status == "brn" and "Fire" or "Poison")
-    Log(DName(p) .. (p.status == "psn" and " souffre du poison !" or " souffre de sa brûlure !"))
-    did = true
+    if Hook("Status", p) then d = 0 end
+    if d > 0 then
+      p.hp = math.max(0, p.hp - d)
+      ns.BattleFX3D.PlayHit(p.side, d, 1, false, p.status == "brn" and "Fire" or "Poison")
+      Log(DName(p) .. (p.status == "psn" and " souffre du poison !" or " souffre de sa brûlure !"))
+      did = true
+    end
   end
-  if p.seed and p.hp > 0 then
+  if p.seed and p.hp > 0 and not Hook("Status", p) then
     local d = math.min(p.hp, math.max(1, math.floor(p.maxhp / 16)))
     p.hp = p.hp - d
     if other and other.hp > 0 then
@@ -321,7 +348,7 @@ local function ApplyMove(att, def, move)
   local k = move.k
   if k == "none" or k == "splash" then Log("Mais rien ne se passe !") return end
   if k == "flee" then
-    if B.kind == "wild" then
+    if B.kind == "wild" or (att.side == "player" and Hook("Run")) then
       B.fled = true
       Log(att.side == "enemy" and (DName(att) .. " s'enfuit !") or "Tu prends la fuite !")
     else
@@ -432,7 +459,7 @@ local function ApplyMove(att, def, move)
   end
 
   -- Garde Mystik (Munja #292)
-  if def.sp == MON.SHEDINJA and not def.orig then
+  if def.sp == MON.SHEDINJA and not def.orig and not Hook("Pierce", att, def) then
     local tm = T.Mult(move.t, def.types)
     if tm > 0 and tm <= 1 then
       Log("Garde Mystik protège " .. DName(def) .. " !")
@@ -448,6 +475,7 @@ local function ApplyMove(att, def, move)
   local dmg, mult, crit, hits = 0, 1, false, 1
   if MON.FIXED_K[k] then
     mult = T.Mult(move.t, def.types)
+    if mult == 0 and Hook("Pierce", att, def) then mult = 1 end
     if k == "endeavor" and mult ~= 0 and def.hp <= att.hp then Log("Mais cela échoue !") return end
     if mult ~= 0 then
       if k == "endeavor" then dmg = def.hp - att.hp
@@ -458,6 +486,8 @@ local function ApplyMove(att, def, move)
       elseif k == "halfhp" then dmg = math.max(1, math.floor(def.hp / 2))
       else dmg = def.hp Log("K.O. en un coup !") end
       mult = 1
+      local hd = Hook("Damage", att, def, dmg, move)
+      if type(hd) == "number" then dmg = math.max(0, math.floor(hd)) end
     end
   else
     hits = HitCount(move)
@@ -581,13 +611,21 @@ local function AwardExp(foe)
     parts[1] = B.player
   end
   local xp = MON.ExpYield(foe.sp, foe.level, #parts, B.kind ~= "wild" and B.kind ~= "legend")
+  local hxp = Hook("Exp", xp)
+  if type(hxp) == "number" then xp = math.max(1, math.floor(hxp)) end
   for _, b in ipairs(parts) do
+    local oldMax = b.maxhp
+    b.mon.hp = b.hp
+    b.mon.st = b.status
+    b.mon.slp = (b.status == "slp") and b.sleepTurns or nil
+    Hook("BeforeExp", b.mon)
     local ev = {}
     MON.GainExp(b.mon, xp, ev)
     Log(b.name .. " gagne " .. xp .. " pts d'EXP !")
     local st = MON.Stats(b.mon)
     b.level, b.maxhp, b.stats = b.mon.lvl, st.hp, { atk = st.atk, def = st.def, spe = st.spe, spc = st.spc }
-    b.hp = math.min(b.maxhp, b.mon.hp)
+    b.hp = math.min(b.maxhp, b.hp + math.max(0, b.maxhp - oldMax))
+    b.mon.hp = b.hp
     for _, e in ipairs(ev) do
       if e.k == "lvl" then
         B.leveledMons[b.mon] = true
@@ -672,7 +710,7 @@ local function DoAttack(att, def, slot, cb)
     return
   end
   local id, used = MoveIdFor(att, slot)
-  if id ~= MON.STRUGGLE and used then
+  if id ~= MON.STRUGGLE and used and not Hook("KeepPP", att) then
     att.pp[used] = math.max(0, (att.pp[used] or 0) - 1)
   end
   local move = MOVES[id]
@@ -719,9 +757,15 @@ local function ExecAction(side, act, cb)
     local it = MON.ItemByKey(act.key)
     if not it or MON.BagCount(act.key) <= 0 then Log("Plus de " .. (it and it.name or "Ball") .. " !") cb() return end
     if B.kind ~= "wild" and B.kind ~= "legend" then Log("Impossible de capturer le Pokémon d'un dresseur !") cb() return end
-    MON.BagAdd(act.key, -1)
+    if not Hook("KeepBall") then MON.BagAdd(act.key, -1) end
     local effBall = MON.BallFor(it, { sp = B.enemy.sp, level = B.enemy.level, turn = B.turn, water = B.water })
-    local caught, shakes = MON.TryCatch(effBall, B.enemy.maxhp, B.enemy.hp, B.enemy.status, MON.Species(B.enemy.sp).cr)
+    local forceCatch = Hook("Catch", B.enemy, act.key)
+    local caught, shakes
+    if forceCatch then
+      caught, shakes = true, 3
+    else
+      caught, shakes = MON.TryCatch(effBall, B.enemy.maxhp, B.enemy.hp, B.enemy.status, MON.Species(B.enemy.sp).cr)
+    end
     Log("Tu lances une " .. it.name .. " !")
     ns.BattleFX3D.PlayBallThrow(shakes, caught)
     RefreshUI()
@@ -735,6 +779,7 @@ local function ExecAction(side, act, cb)
         })
         captured.hp = math.max(1, B.enemy.hp)
         captured.st = B.enemy.status
+        Hook("BeforeCatch", captured)
         MON.AddMon(captured)
         MON.P.stats.caught = (MON.P.stats.caught or 0) + 1
         if captured.shiny then MON.P.stats.shinies = (MON.P.stats.shinies or 0) + 1 end
@@ -761,7 +806,7 @@ local function ExecAction(side, act, cb)
     end
     B.Later(0.60, cb)
   elseif act.k == "run" then
-    if B.kind == "wild" or B.kind == "legend" then
+    if B.kind == "wild" or B.kind == "legend" or Hook("Run") then
       B.fled = true
       Log("Tu prends la fuite sans encombre !")
     else
@@ -851,8 +896,12 @@ FinishBattle = function(won, how)
       if B.kind ~= "wild" and B.kind ~= "legend" then ns.Defis.Event("trainer") end
     end
     if summary.reward > 0 then
-      MON.P.money = (MON.P.money or 0) + summary.reward
-      summary.lines[#summary.lines + 1] = "+" .. summary.reward .. " P$ gagnés !"
+      local hm = Hook("Money", summary.reward)
+      if type(hm) == "number" then summary.reward = math.max(0, math.floor(hm)) end
+      if summary.reward > 0 then
+        MON.P.money = (MON.P.money or 0) + summary.reward
+        summary.lines[#summary.lines + 1] = "+" .. summary.reward .. " P$ gagnés !"
+      end
     end
     -- Met en file les evolutions par niveau/bonheur
     local lvList = {}
@@ -867,6 +916,8 @@ FinishBattle = function(won, how)
     summary.lines[#summary.lines + 1] = "Tu retournes vite au Centre Pokémon : ton équipe est soignée !"
     ns.Audio.Play("defeat")
   end
+
+  Hook("AfterBattle")
 
   B.active = false
   B.busy = false
@@ -898,13 +949,20 @@ function B.Start(opts)
   B.playerIndex = aliveIdx
   B.player = B.playerTeam[aliveIdx]
 
+  local kind = opts.kind or "wild"
+  local enemyMon = opts.enemyMon
+  if kind == "wild" and enemyMon and not opts.cheatWildDone and not opts._wildHooked then
+    local hm = Hook("Wild", enemyMon)
+    if type(hm) == "table" and hm.sp then enemyMon = hm end
+  end
+
   B.enemyTeam = {}
-  local eMons = opts.enemyTeam or { opts.enemyMon }
+  local eMons = opts.enemyTeam or { enemyMon }
   for i, m in ipairs(eMons) do B.enemyTeam[i] = B.MakeBattler(m, "enemy", false) end
   B.enemyIndex = 1
   B.enemy = B.enemyTeam[1]
 
-  B.kind = opts.kind or "wild"
+  B.kind = kind
   B.trainerName = opts.trainerName
   B.trainerId = opts.trainerId
   B.rivalTier = opts.rivalTier

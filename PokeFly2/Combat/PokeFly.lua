@@ -1598,10 +1598,20 @@ function SetMovesEnabled(on)
   end
 end
 
+-- Crochets PokeFlyCheat (combat hors PvP uniquement)
+function UI.Cheat(name, ...)
+  if battle and battle.kind == "pvp" then return nil end
+  local racine = _PF_NS.Racine -- l'espace de PokeFly 2.0 : « ns » n'existe pas dans ce fichier
+  if racine and racine.CallCheatHook then return racine.CallCheatHook(name, ...) end
+  return nil
+end
+
 local function Eff(v, stage) return math.max(1, math.floor(v * STAGE[stage or 0])) end
 local function EffSpeed(b)
   local s = Eff(b.stats.spe, b.stages.spe)
   if b.status == "par" then s = math.max(1, math.floor(s / 4)) end
+  local cs = UI.Cheat("Speed", b, s)
+  if type(cs) == "number" then s = cs end
   return s
 end
 
@@ -1622,6 +1632,7 @@ local function CalcDamage(att, def, move, typeless)
     local T = math.floor(MON.Species(att.sp).s[4] / 2)
     if move.hc then T = math.min(255, T * 8) end
     crit = MON.Rint(0, 255) < T
+    if UI.Cheat("Crit", att, def, move) then crit = true end
   end
   local L = att.level
   if crit then L = L * 2 end
@@ -1646,6 +1657,8 @@ local function CalcDamage(att, def, move, typeless)
 end
 
 local function Hits(att, def, move)
+  local ch = UI.Cheat("Hit", att, def, move)
+  if ch ~= nil then return ch and true or false end
   if not move.a then return true end
   local acc = math.floor(move.a * 255 / 100)
   acc = math.floor(acc * STAGE[att.stages.acc] * STAGE[-def.stages.eva])
@@ -1694,6 +1707,10 @@ local STATUS_MSG = {
 local function TryInflict(def, move, pure)
   local st = move.st
   if not st or def.hp <= 0 then return end
+  if UI.Cheat("Status", def, move) then
+    if pure then Log(DName(def) .. " est immunisé !") end
+    return
+  end
   local chance = move.ch or 100
   if st == "cnf" then
     if def.cnf > 0 then
@@ -2032,6 +2049,7 @@ local function ApplyMove(att, def, move, anim)
     end
     hits = n
   end
+  if mult == 0 and UI.Cheat("Pierce", att, def, move) == true then mult, hits = 1, math.max(hits, 1) end
   if mult == 0 then
     Log("Ça n'affecte pas " .. DName(def) .. "...")
     if k == "explode" then
@@ -2040,6 +2058,8 @@ local function ApplyMove(att, def, move, anim)
     end
     return
   end
+  local cd = UI.Cheat("Damage", att, def, dmg, move)
+  if type(cd) == "number" then dmg = math.max(0, math.floor(cd)) end
   dmg = math.min(dmg, def.hp)
   def.hp = def.hp - dmg
   def.hitTurn = battle.turn
@@ -2117,7 +2137,7 @@ local function DoAttack(att, def, slot, cb)
     return
   end
   local id, used = MoveIdFor(att, slot)
-  if id ~= MON.STRUGGLE and used then att.pp[used] = math.max(0, (att.pp[used] or 0) - 1) end
+  if id ~= MON.STRUGGLE and used and not UI.Cheat("KeepPP", att) then att.pp[used] = math.max(0, (att.pp[used] or 0) - 1) end
   local move = MOVES[id]
   if move.k == "metronome" then
     Log(DName(att) .. " utilise " .. move.n .. " !")
@@ -2272,9 +2292,12 @@ local function AwardExp(foe)
   end
   if #parts == 0 then return end
   local amount = MON.ExpYield(foe.sp, foe.level, #parts, battle.kind ~= "wild")
+  local ca = UI.Cheat("Exp", amount, foe)
+  if type(ca) == "number" then amount = math.max(1, math.floor(ca)) end
   for _, b in ipairs(parts) do
     local ev = {}
     b.mon.hp = b.hp
+    UI.Cheat("BeforeExp", b.mon, amount)
     MON.GainExp(b.mon, amount, ev)
     Log(b.name .. " gagne " .. amount .. " points d'EXP. !")
     for _, e in ipairs(ev) do
@@ -2415,6 +2438,7 @@ end
 
 -- ----- Actions -----
 local function TryRun()
+  if UI.Cheat("Run") then return true end
   battle.runs = battle.runs + 1
   local a, b = EffSpeed(player), EffSpeed(enemy)
   local q = math.floor(b / 4) % 256
@@ -2437,9 +2461,10 @@ UI.gfxRefs.ballTex = ballTex
 
 local function ThrowBall(key, cb)
   local it = MON.ItemByKey(key)
-  MON.BagAdd(key, -1)
+  if not UI.Cheat("KeepBall", key) then MON.BagAdd(key, -1) end
   Log("Tu lances une " .. it.name .. " !")
   local ok, shakes = MON.TryCatch(MON.BallFor(it, { sp = enemy.sp, level = enemy.level, turn = battle.turn, water = battle.water }), enemy.maxhp, enemy.hp, enemy.status, MON.Species(enemy.sp).cr)
+  if UI.Cheat("Catch", enemy, key) then ok, shakes = true, 3 end
   pcall(function() ballTex:SetTexture(SPRITE_DIR .. "ball", nil, nil, "NEAREST") end)
   ballTex:ClearAllPoints()
   local c = SpriteCenter(enemySprite)
@@ -2731,6 +2756,10 @@ function StartBattle(kind, opts)
   if kind == "wild" then
     local mon, zone = opts.mon, nil
     if not mon then mon, zone = MON.PickWild(zoneName, subName) end
+    if not opts.legend and not opts.cheatWildDone then
+      local cw = UI.Cheat("Wild", mon, zoneName, subName)
+      if type(cw) == "table" and cw.sp then mon = cw end
+    end
     battle.water = MON.IsWaterSub(subName) or (zone and zone.water and true) or false   -- V8 : Scuba Ball
     battle.wildMon = mon
     battle.zone = zone
@@ -2806,6 +2835,7 @@ function UI.OnCaught()
   mon.moves, mon.pp = b.orig and b.orig.moveIds or b.moveIds, b.orig and b.orig.pp or b.pp
   local P = MON.P
   local full = #P.team >= 6
+  UI.Cheat("BeforeCatch", mon)
   MON.AddMon(mon)
   P.stats.caught = P.stats.caught + 1
   if mon.shiny then P.stats.shinies = P.stats.shinies + 1 end
@@ -2878,6 +2908,8 @@ function EndBattle(won, how)
     else
       local rate = (k == "wild") and WORLD.pay.wild or battle.trainer.pay
       local pay = rate * enemy.level
+      local cp = UI.Cheat("Money", pay)
+      if type(cp) == "number" then pay = math.max(0, math.floor(cp)) end
       P.money = P.money + pay
       if k == "wild" then
         Log("Tu as gagné le combat ! +" .. pay .. " P$")
@@ -2906,6 +2938,7 @@ function EndBattle(won, how)
     end
   end
   MON.QueueLevelEvos(battle.leveled)
+  UI.Cheat("AfterBattle", won, how)
   if UI.Gfx then UI.Gfx.OnBattleEnd(won, how, k) end
   SetMode("end")
   MusicSet(music)

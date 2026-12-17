@@ -392,7 +392,7 @@ function Panel.PCRefresh()
     local m = team[i]
     if m then
       b.uid = m.uid
-      b.text:SetText(i .. ". " .. (MON.MonProblem(m) and "|cffff4040(!)|r " or "") .. MonName(m))
+      b.text:SetText(i .. ". " .. MonName(m))
       b.sub:SetText(MonLine(m))
       UI.SetHappyGauge(b.happy, m)
       if m.uid == pc.sel then b:SetColor(0.45, 0.40, 0.15) elseif m.hp <= 0 then b:SetColor(0.30, 0.20, 0.20) else b:SetColor(0.18, 0.30, 0.22) end
@@ -417,7 +417,7 @@ function Panel.PCRefresh()
       c.uid = m.uid
       local nat = SetSprite(c.img, m.sp, false, m.shiny, CELLFIT)
       if m.shiny and not nat then local t = UI.ShinyTint(m.sp) c.img:SetVertexColor(t[1], t[2], t[3]) else c.img:SetVertexColor(1, 1, 1) end
-      c.lvl:SetText(MON.MonProblem(m) and ("|cffff4040!|r" .. m.lvl) or m.lvl)
+      c.lvl:SetText(m.lvl)
       c.dot:SetShown(MON.InTeam(m.uid) ~= nil)
       if m.uid == pc.sel then c.bg:SetColorTexture(0.35, 0.30, 0.12, 1) else c.bg:SetColorTexture(0.12, 0.13, 0.18, 1) end
     else
@@ -439,7 +439,7 @@ function Panel.PCRefresh()
     pc.txt:SetText(MonLine(m) .. "\nXP " .. m.xp .. " · prochain niveau : " .. nxt ..
       "\nAtt " .. st.atk .. " · Déf " .. st.def .. " · Vit " .. st.spe .. " · Spé " .. st.spc ..
       "\nRencontré : " .. (m.met or "?") ..
-      (MON.MonProblem(m) and ("\n|cffff5050Non vérifié : " .. MON.MonProblem(m) .. " — interdit en PvP|r") or ""))
+      "")
     local mv = {}
     for i = 1, #m.moves do
       local d = MOVES[m.moves[i]]

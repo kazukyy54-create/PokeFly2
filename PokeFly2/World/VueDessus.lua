@@ -93,7 +93,12 @@ function V.Blend(e, C, b, tx, ty, dist, yawTop)
   Put(e, C, fx, fy, yaw, d, kk, C.h / dist + (V.tilt - C.h / dist) * s, ys + (ysTop - ys) * s, s)
 end
 
-local SERVICE = { nurse = true, porte = true, soin = true, pc = true, pcduel = true, mart = true, gym = true, portal = true, league = true }
+local SERVICE = {
+  nurse = true, porte = true, soin = true, pc = true, pcduel = true, mart = true,
+  porte_magasin = true, mart_items = true, mart_ctcs = true, sortie_magasin = true,
+  porte_maison = true, sortie_maison = true, escalier = true,
+  gym = true, portal = true, league = true,
+}
 
 -- Cale un point du monde sur la grille des vrais pixels de l'ecran (seulement camera en place, face a un axe)
 function V.Snap(e, x, y)
@@ -118,6 +123,15 @@ function V.Focus(e)
   -- Dresseur et avance de la camera cales separement : il reste parfaitement fixe a l'ecran
   local x, y = V.Hero(e)
   local lx, ly = V.Snap(e, V.lx, V.ly)
+  if W3.worldDef.interieur and V.b >= 1 then
+    -- Une piece tient a l'ecran : la camera la cadre en entier ; en zoom rapproche, elle suit sans montrer le vide
+    local c = e.MAP / 2
+    local w, h = e.W * 0.5 / V.zoom, e.H / (V.zoom * V.tilt)
+    x = w >= 158 and c or c + max(w - 158, min(158 - w, x + lx - c))
+    local bas, haut = 160 - h * 0.565, h * 0.435 - 108
+    y = bas <= haut and c + (bas + haut) * 0.5 or c + max(haut, min(bas, y + ly - c))
+    return V.Snap(e, x, y)
+  end
   return x + lx, y + ly
 end
 
@@ -191,7 +205,10 @@ end
 
 -- ===================== mini-carte =====================
 local COL = {
-  nurse = { 1, 0.45, 0.62 }, porte = { 1, 0.45, 0.62 }, soin = { 1, 0.45, 0.62 }, pc = { 0.35, 0.75, 1 }, pcduel = { 1, 0.48, 0.30 }, mart = { 0.35, 0.75, 1 }, gym = { 1, 0.80, 0.25 }, league = { 1, 0.80, 0.25 }, trainer = { 1, 0.48, 0.30 },
+  nurse = { 1, 0.45, 0.62 }, porte = { 1, 0.45, 0.62 }, soin = { 1, 0.45, 0.62 }, pc = { 0.35, 0.75, 1 }, pcduel = { 1, 0.48, 0.30 },
+  mart = { 0.35, 0.75, 1 }, porte_magasin = { 0.35, 0.75, 1 }, mart_items = { 0.35, 0.82, 1 }, mart_ctcs = { 0.84, 0.56, 1 },
+  porte_maison = { 1, 0.80, 0.45 }, escalier = { 1, 0.80, 0.45 },
+  gym = { 1, 0.80, 0.25 }, league = { 1, 0.80, 0.25 }, trainer = { 1, 0.48, 0.30 },
   prof = { 0.75, 1, 0.65 }, defis = { 0.75, 1, 0.65 }, troc = { 0.75, 1, 0.65 }, portal = { 0.70, 0.55, 1 }, chest = { 1, 0.92, 0.45 }, sanctuary = { 1, 0.50, 1 },
 }
 local SIZE, SPAN = 128, 560 -- cote en unites d'interface, largeur de monde montree

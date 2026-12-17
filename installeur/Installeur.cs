@@ -1,4 +1,4 @@
-// Installeur Windows de PokeFly 2.2 : un seul .exe. Version complete : archive dans les ressources. Version legere : voir Obtenir.
+// Installeur Windows de PokeFly 2.4 : un seul .exe. Version complete : archive dans les ressources. Version legere : voir Obtenir.
 // Deux choix : installer dans Interface\AddOns\PokeFly2, ou extraire le dossier PokeFly2 sur le Bureau.
 // Essais sans fenetre : Installeur.exe /dossier "<..._forever_>"   ou   Installeur.exe /extraire "<dossier>"
 using System;
@@ -11,8 +11,8 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Windows.Forms;
-[assembly: AssemblyTitle("Installer PokeFly 2.2")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyTitle("Installer PokeFly 2.4")]
+[assembly: AssemblyVersion("2.4.0.0")]
 
 static class Installeur {
   [STAThread] static int Main(string[] a) {
@@ -42,14 +42,14 @@ static class Installeur {
   static string Nom(string p) { return Path.GetFileName(p); }
 
   // Version legere (Discord) : l'archive vient du dossier de l'installeur, de Telechargements, ou de GitHub.
-  const string ARCHIVE = "PokeFly2-2.2.tar.bz2";
-  public const string ADRESSE = "https://github.com/kazukyy54-create/PokeFly2/releases/download/v2.2/" + ARCHIVE;
-  const string EMPREINTE = "acbb4282b8a7adf026b88a1352961d1ff0ead2d9dda6067f27e386c60aecf027";
+  const string ARCHIVE = "PokeFly2-2.4.tar.bz2";
+  public const string ADRESSE = "https://github.com/kazukyy54-create/PokeFly2/releases/download/v2.4/" + ARCHIVE;
+  const string EMPREINTE = "f1f128f16223b4119b4e5d0251d70265dd88229f03a734c25fd0367589da9a45";
   public class PasDArchive : Exception { public PasDArchive(string m) : base(m) { } }
   static void Obtenir(string arc, Action<string> D) {
     string[] lieux = { AppDomain.CurrentDomain.BaseDirectory, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") };
     foreach (string l in lieux) { string p = Path.Combine(l, ARCHIVE); if (File.Exists(p) && Empreinte(p) == EMPREINTE) { File.Copy(p, arc, true); return; } }
-    D("Téléchargement depuis GitHub (131 Mo)...");
+    D("Téléchargement depuis GitHub (175 Mo)...");
     try {
       ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
       using (WebClient w = new WebClient()) w.DownloadFile(ADRESSE, arc);
@@ -108,9 +108,9 @@ static class Installeur {
 class Fenetre : Form {
   TextBox chemin = new TextBox(); Label etat = new Label(); Button go = new Button(), bureau = new Button(), autre = new Button(); ProgressBar barre = new ProgressBar();
   public Fenetre() {
-    Text = "Installer PokeFly 2.2"; ClientSize = new Size(560, 250); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
+    Text = "Installer PokeFly 2.4"; ClientSize = new Size(560, 250); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
     StartPosition = FormStartPosition.CenterScreen; Font = new Font("Segoe UI", 10F); BackColor = Color.FromArgb(16, 22, 38); ForeColor = Color.White;
-    Label t = new Label(); t.Text = "PokeFly 2.2"; t.Font = new Font("Segoe UI", 20F, FontStyle.Bold); t.ForeColor = Color.FromArgb(255, 220, 90); t.SetBounds(20, 12, 520, 40);
+    Label t = new Label(); t.Text = "PokeFly 2.4"; t.Font = new Font("Segoe UI", 20F, FontStyle.Bold); t.ForeColor = Color.FromArgb(255, 220, 90); t.SetBounds(20, 12, 520, 40);
     Label l = new Label(); l.Text = "Dossier _forever_ de World of Warcraft :"; l.SetBounds(22, 62, 500, 22);
     chemin.SetBounds(22, 88, 400, 26); chemin.Text = Installeur.Trouver();
     Style(autre, "Parcourir...", Color.FromArgb(52, 70, 110)); autre.SetBounds(432, 86, 106, 30);

@@ -445,6 +445,8 @@ function App.BuildUI()
         handled = true
       elseif key == "E" or key == "SPACE" then
         if App.dialog then App.DialogueNext()
+        elseif ns.Surf.anim or ns.Maison.dodo then -- il monte, descend ou dort
+        elseif not ns.World3D.nearest then ns.Surf.Action()
         elseif ns.World3D.nearest then
           ns.Adventure.Interact(ns.World3D.nearest, App.uiHooks)
           App.RefreshHUD()
@@ -516,7 +518,7 @@ function App.BuildUI()
 end
 
 -- Musique du lieu
-function App.Theme() ns.Audio.Play(ns.World3D.worldDef and ns.World3D.worldDef.interieur and "centre" or "explore") end
+function App.Theme() ns.Audio.Play(ns.Surf.on and "surf" or ns.World3D.worldDef and ns.World3D.worldDef.interieur and "centre" or "explore") end
 
 function App.SetStyle(pixel)
   PokeFly2DB.style = pixel and "pixel" or "lisse"
@@ -524,7 +526,7 @@ function App.SetStyle(pixel)
 end
 
 function App.ToggleView(top)
-  if ns.World3D.worldDef.interieur then App.Toast("Dans le Centre, la vue reste de dessus.", 2.4) return end
+  if ns.World3D.worldDef.interieur then App.Toast("À l'intérieur, la vue reste de dessus.", 2.4) return end
   if top == nil then top = not ns.Vue.On() end
   ns.Vue.Set(top)
   App.Toast(top and "Vue de dessus" or "Vue 3D derrière le dresseur", 1.8)
@@ -532,9 +534,21 @@ end
 
 function App.UpdatePrompt()
   local ref = ns.World3D.nearest
-  if not ref then App.promptBox:Hide() return end
   local txt
+  if not ref then
+    txt = ns.Surf.Invite()
+    if not txt then App.promptBox:Hide() return end
+    App.promptTxt:SetText(txt)
+    App.promptBox.t2:SetText("")
+    App.promptBox.k2:SetShown(false)
+    App.promptBox:Show()
+    return
+  end
   if ns.Centre.TEXTE[ref.kind] then txt = "[E] " .. ns.Centre.TEXTE[ref.kind]
+  elseif ns.Magasin and ns.Magasin.TEXTE[ref.kind] then
+    txt = "[E] " .. (ref.kind == "porte_magasin" and ("Entrer : " .. (ref.name or "Magasin Poké Mart")) or ns.Magasin.TEXTE[ref.kind])
+  elseif ns.Maison and ns.Maison.TEXTE[ref.kind] then
+    txt = "[E] " .. (ref.kind == "porte_maison" and ("Entrer : " .. (ref.name or "Maison")) or ref.kind == "escalier" and ref.name or ns.Maison.TEXTE[ref.kind])
   elseif ref.kind == "wild" then
     local info = ns.Roster[ref.mon.sp]
     txt = "[E] Combattre " .. (ref.mon.shiny and "|TInterface\\AddOns\\PokeFly2\\Media\\etoile_croix:14:14|t " or "") .. info.name .. " N." .. ref.mon.lvl .. (ref.sleep and " (endormi)" or "") .. "   |   [F] Lancer Ball rapide"
@@ -646,7 +660,7 @@ function App.RefreshHUD()
   local W = ns.World3D.worldDef
   if W then
     App.locTitle:SetText(W.name)
-    local o = W.interieur and ns.Centre.Origine()
+    local o = W.interieur and ((W.id == "magasin" and ns.Magasin.Origine()) or ((W.id == "maison" or W.id == "chambre") and ns.Maison.Origine()) or ns.Centre.Origine())
     local wz = o and ns.Zones.WORLDS[o.world].name or W.ville and (W.region == "hoenn" and "Hoenn" or "Kanto") or (ns.World3D.wowZone ~= "" and ns.World3D.wowZone or "Exploration libre")
     App.locBase = wz
     App.locSub:SetText(App.locBase .. "  ·  " .. ns.Ambiance.Label())
@@ -686,7 +700,9 @@ function App.TravelTo(worldId, silent, from, at)
   App.dialog = nil
   if App.dialogBox then App.dialogBox:Hide() end
   local before = ns.World3D.worldId
-  if before == "centre" then local o = ns.Centre.Origine() before = o and o.world end
+  if before == "centre" then local o = ns.Centre.Origine() before = o and o.world
+  elseif before == "magasin" then local o = ns.Magasin.Origine() before = o and o.world
+  elseif before == "maison" or before == "chambre" then local o = ns.Maison.Origine() before = o and o.world end
   local W = ns.World3D.LoadWorld(App.engine, worldId, { from = from, at = at, resetPos = ns.Zones.WORLDS[worldId] and ns.Zones.WORLDS[worldId].ville })
   if before ~= ns.World3D.worldId and not W.interieur then ns.Defis.Event("travel") end
   if App.open then App.Theme() end

@@ -114,7 +114,15 @@ function W3.UpdatePartner(dt)
   -- Vitesse reelle du dresseur (nulle s'il est bloque par un mur)
   local hvx, hvy = W3.velX or 0, W3.velY or 0
   local hero = sqrt(hvx * hvx + hvy * hvy)
+  local wasGo = s.go
   if s.go then s.go = hero > 4 or d > 4 else s.go = hero > 4 or d > 15 end
+  -- Petit saut joyeux du partenaire quand le dresseur s'arrête après avoir couru
+  if wasGo and not s.go and (s.ranT or 0) > 1.4 then
+    PA.Emote(p, "happy")
+    s.ranT = 0
+  elseif s.go then
+    s.ranT = (s.ranT or 0) + dt
+  end
   local wx, wy = 0, 0
   if s.go then
     wx, wy = hvx + dx * 2.6, hvy + dy * 2.6
@@ -138,7 +146,7 @@ function W3.UpdatePartner(dt)
   p.x, p.y = (p.x + e:Wrap(s.x - p.x) * f) % e.MAP, (p.y + e:Wrap(s.y - p.y) * f) % e.MAP
   local v = sqrt(s.vx * s.vx + s.vy * s.vy)
   PA.Steer(e, s, v > 7 and atan2(s.vx, s.vy) or (s.go and s.yaw or W3.yaw), dt, 7, 5)
-  PA.Step(e, p, dt, s.yaw, v)
+  PA.Step(e, p, dt, s.yaw, v, { turnRate = s.om })
 end
 
 -- Pokemon sauvage : flanerie continue, contournement des obstacles, retour vers son territoire
@@ -197,7 +205,10 @@ local function React(w, dt)
   if w.sleep then
     if (d < 62 and run > 75) or not IsSleeper(w.mon.sp) then
       w.sleep = nil
-      if d < 62 and sp then e:FloatText(w.x, w.y, sp.h * 0.9, "!", { r = 1, g = 0.85, b = 0.3, size = 20, life = 0.8, vh = 12 }) end
+      if d < 62 and sp then
+        e:FloatText(w.x, w.y, sp.h * 0.9, "!", { r = 1, g = 0.85, b = 0.3, size = 20, life = 0.8, vh = 12 })
+        PA.Emote(sp, "alert")
+      end
       if d < 62 then w.flee = 2.2 end
     else
       w.zz = (w.zz or random() * 2) - dt
@@ -210,7 +221,10 @@ local function React(w, dt)
   end
   if w.temper == 1 and not w.flee and d < 78 and run > 75 then
     w.flee = 2.0 + random()
-    if sp then e:FloatText(w.x, w.y, sp.h * 0.9, "!", { r = 1, g = 0.85, b = 0.3, size = 20, life = 0.8, vh = 12 }) end
+    if sp then
+      e:FloatText(w.x, w.y, sp.h * 0.9, "!", { r = 1, g = 0.85, b = 0.3, size = 20, life = 0.8, vh = 12 })
+      PA.Emote(sp, "alert")
+    end
   end
   if w.flee then
     w.flee = w.flee - dt
@@ -229,8 +243,11 @@ local function React(w, dt)
     return min(62, w.speed * 2.6)
   end
   if w.temper == 2 and run < 1 and d < 150 then
+    if not w.greeted and d < 84 and sp then w.greeted = true PA.Emote(sp, "happy") end
     w.tYaw = atan2(dx, dy)
     return d > 48 and w.speed * 0.8 or 0
+  elseif d > 170 then
+    w.greeted = nil
   end
   return nil
 end
@@ -266,7 +283,17 @@ function W3.MoveWild(w, dt)
     -- Ralentit dans les virages serres
     want = w.speed * max(0.25, cos(max(-1.4, min(1.4, off))))
   else
-    PA.Steer(e, w, w.yaw, dt, 2.6, 3.4)
+    -- Au repos : regarde doucement autour de lui de temps en temps au lieu de rester figé
+    if not w.sleep then
+      w.glance = (w.glance or (1.5 + random() * 2.5)) - dt
+      if w.glance <= 0 then
+        w.glance = 2.0 + random() * 3.0
+        w.tYaw = w.yaw + (random() - 0.5) * 1.4
+      end
+      PA.Steer(e, w, w.tYaw, dt, 1.3, 2.2)
+    else
+      PA.Steer(e, w, w.yaw, dt, 2.0, 2.5)
+    end
   end
   w.v = w.v + (want - w.v) * PA.Damp(w.moving and 3.0 or 4.2, dt)
   if w.v < 0.05 then w.v = 0 end
@@ -291,7 +318,7 @@ function W3.MoveWild(w, dt)
     local k = PA.Damp(13, dt)
     sp.x = (sp.x + e:Wrap(w.x - sp.x) * k) % e.MAP
     sp.y = (sp.y + e:Wrap(w.y - sp.y) * k) % e.MAP
-    PA.Step(e, sp, dt, w.yaw, w.v)
+    PA.Step(e, sp, dt, w.yaw, w.v, { sleep = w.sleep, turnRate = w.om })
   end
 end
 
@@ -314,9 +341,11 @@ end
 
 -- Place un PNJ humain 3D (base Lumo 16 directions teinte selon le role : Infirmiere, Marchand, Champion, Rival, Dresseur)
 local function AddNpcActor(e, x, y, yaw, tint, labelText, labelCol, ref)
+  local pnj = ref.kind ~= "soin" and ns.Perso.Choisir(ref.name or labelText, ref) or nil
+  if pnj then tint = { 1, 1, 1 } end -- chacun a deja ses couleurs
   local o = {
-    tex = "lumo_0", atlas = 4,
-    w = 30, h = 30, x = x, y = y, foot = 0.038,
+    tex = pnj or "lumo_0", atlas = 4, pnj = pnj, cap = yaw or pi,
+    w = pnj and 32.8 or 30, h = pnj and 32.8 or 30, x = x, y = y, foot = 0.038,
     heading = yaw or pi, hero = true, reflect = true, soft = true, contact = 0.42,
     r = tint[1], g = tint[2], b = tint[3],
     name = ref.name or labelText,
@@ -438,6 +467,8 @@ function W3.LoadWorld(e, worldId, opts)
   local T = ns.Types
 
   W3.e = e
+  ns.Surf.Reset()
+  ns.Perso.Reset()
   W3.worldId = W.id
   W3.worldDef = W
   W3.e.interieur = W.interieur -- pas d'ombres de nuages sous un toit
@@ -496,7 +527,7 @@ function W3.LoadWorld(e, worldId, opts)
   ns.Centre.Porte(dx1, dy1)
   local pmx, pmy = c + 84, c + 66
   local dx2, dy2 = Bt.Poser(e, { t = "boutique", x = pmx, y = pmy, w = 66, d = 42 }, 1, Block)
-  W3.AddService("mart", dx2, dy2)
+  ns.Magasin.Porte(dx2, dy2, "Boutique Poké Mart")
 
   -- Monument central selon le style du monde
   if W.id == "celeste" then
@@ -762,7 +793,7 @@ function W3.LoadWorld(e, worldId, opts)
     if e:Terrain(x, y) == 0 then
       nLilies = nLilies - 1
       local s = 20 + Rnd() * 10
-      e:AddSprite({ tex = "nenuphar", w = s, h = s, x = x, y = y, foot = 0.05, static = true, maxDist = 420, minQ = 2 })
+      e:AddSprite({ tex = "nenuphar", w = s, h = s, x = x, y = y, foot = 0.05, shadow = false, static = true, maxDist = 420, minQ = 2 })
     end
   end
 
@@ -836,6 +867,7 @@ end
 function W3.RefreshPartner()
   local e = W3.e
   if not e then return end
+  if ns.Surf.Rafraichir() then return end -- il te porte deja sur l'eau
   if W3.partner then
     if W3.partner._light then e:RemoveLight(W3.partner._light) end
     e:Remove(W3.partner)
@@ -864,12 +896,14 @@ function W3.RefreshPartner()
 end
 
 -- Ajoute un Pokemon sauvage 3D errant dans le monde actuel
-function W3.SpawnOneWild(leader)
+-- eau : { x, y } pour un Pokemon qui nage pres de toi (World/Surf.lua)
+function W3.SpawnOneWild(leader, eau)
   local e = W3.e
   if not e or not W3.worldDef then return nil end
   local c = e.MAP / 2
   local x, y
-  for _ = 1, 30 do
+  if eau then x, y = eau.x, eau.y end
+  for _ = 1, eau and 0 or 30 do
     local a = random() * 2 * pi
     local dist = 125 + random() * 340
     local ox, oy = W3.x, W3.y
@@ -888,6 +922,10 @@ function W3.SpawnOneWild(leader)
 
   local mon = ns.Zones.PickWildForWorld(W3.worldId, W3.wowZone, W3.wowSub)
   if not mon then return nil end
+  if eau then
+    local sp = ns.Surf.Tirer(mon.lvl)
+    mon = ns.Mon.NewMon(sp, mon.lvl, { shiny = mon.shiny, met = W3.worldDef.name .. " (sur l'eau)" })
+  end
   if leader then mon = ns.Mon.NewMon(leader.mon.sp, max(2, leader.mon.lvl - random(0, 2)), { met = leader.mon.met }) end
   local info = ns.Roster[mon.sp]
   local wObj = {
@@ -914,8 +952,12 @@ function W3.SpawnOneWild(leader)
   wObj.temper = tp < 0.36 and 1 or (tp < 0.56 and 2 or 3)
   wObj.leader = leader
   if leader then wObj.homeX, wObj.homeY, wObj.temper = leader.homeX, leader.homeY, leader.temper end
-  if random() < 0.42 and IsSleeper(mon.sp) and not leader then wObj.sleep = true end
+  if random() < 0.42 and IsSleeper(mon.sp) and not leader and not eau then wObj.sleep = true end
   wObj.sprite = PA.Attach(sp)
+  if eau then
+    wObj.eau, wObj.ph = true, random() * 6
+    sp.loco.gait, sp.loco.baseAlt, sp.partGrass, sp.blob = "swim", 0, false, true
+  end
   if e.AddLabel then
     local lblTxt = (mon.shiny and "[SHINY] " or "") .. info.name .. " N." .. mon.lvl
     wObj.label = e:AddLabel({
@@ -928,7 +970,7 @@ function W3.SpawnOneWild(leader)
   end
   W3.wilds[#W3.wilds + 1] = wObj
   -- Une espece sur quatre vit en petit groupe
-  if not leader and not wObj.sleep and random() < 0.25 then
+  if not leader and not eau and not wObj.sleep and random() < 0.25 then
     for _ = 1, random(1, 2) do if #W3.wilds < W3.MaxWilds() then W3.SpawnOneWild(wObj) end end
   end
   return wObj
@@ -949,6 +991,7 @@ function W3.RemoveWild(wObj)
     end
   end
   if wObj.sprite then
+    ns.Surf.Secher(wObj.sprite)
     if wObj.sprite._light then e:RemoveLight(wObj.sprite._light) end
     e:Remove(wObj.sprite)
   end
@@ -1015,14 +1058,19 @@ function W3.Update(dt)
   end
 
   local sprint = K.LSHIFT or K.RSHIFT
-  local maxSpd = sprint and 96 or 62
+  local maxSpd = (sprint and 96 or 62) * (ns.Surf.on and ns.Surf.VITESSE or 1)
   local targetSpd = top and ns.Vue.Steer(dt, fwd, turn, maxSpd * 1.12) or fwd * maxSpd
   W3.speed = W3.speed + (targetSpd - W3.speed) * min(1, dt * 10)
   if abs(W3.speed) < 0.8 then W3.speed = 0 end
 
   local px, py = W3.x, W3.y
-  ns.Chocs.MoveHero(dt)
-  ns.Chocs.Bodies(dt)
+  if ns.Surf.anim then W3.speed, W3.velX, W3.velY = 0, 0, 0 -- il monte ou descend : l'animation guide tout
+  else
+    e.nage = ns.Surf.on or nil
+    ns.Chocs.MoveHero(dt)
+    ns.Chocs.Bodies(dt)
+    e.nage = nil
+  end
   ns.Imports.Update(dt)
   ns.Chocs.Update(dt)
 
@@ -1048,6 +1096,7 @@ function W3.Update(dt)
 
   -- 2. Suivi organique du Pokemon Partenaire 3D
   W3.UpdatePartner(dt)
+  ns.Surf.Update(dt)
 
   -- 3. Animation & IA des Pokemon sauvages 3D
   W3.shinySparkTimer = W3.shinySparkTimer + dt
@@ -1062,9 +1111,12 @@ function W3.Update(dt)
 
   for i = #W3.wilds, 1, -1 do
     local w = W3.wilds[i]
+    e.nage = w.eau or nil
     W3.MoveWild(w, dt)
+    e.nage = nil
     local sp = w.sprite
     if sp then
+      if w.eau then ns.Surf.Flotter(sp, sp.h * 0.24, 0.6 * sin(now * 2 + (w.ph or 0))) end
       if w.mon.shiny and doSpark then
         e:EmitPooled("etoile_croix", w.x + (random() - 0.5) * 14, w.y + (random() - 0.5) * 14, sp.h * 0.5,
           0, 0, 14, 11, 0.7, 1, 0.92, 0.35, 1, true)
@@ -1098,6 +1150,7 @@ function W3.Update(dt)
       npcBest = d
       bestRef = n
     end
+    if n.sprite and n.sprite.pnj then ns.Perso.Vivre(e, n.sprite, d, ddx, ddy, dt, now) end
     if n.kind == "chest" and n.sprite then
       n.sprite.alt = 2.5 + 1.5 * sin(now * 3.5)
     end
@@ -1110,7 +1163,8 @@ function W3.Update(dt)
   end
   if ns.Mon and ns.Mon.P and ns.Mon.P.adv and W3.worldId then
     ns.Mon.P.adv.pos = ns.Mon.P.adv.pos or {}
-    ns.Mon.P.adv.pos[W3.worldId] = { x = floor(W3.x), y = floor(W3.y), yaw = floor(W3.yaw * 100) / 100 }
+    local q = ns.Surf.bord or W3 -- sur l'eau : on garde la rive d'ou l'on est parti
+    ns.Mon.P.adv.pos[W3.worldId] = { x = floor(q.x), y = floor(q.y), yaw = floor(q.yaw * 100) / 100 }
   end
 
   if W3.worldDef.ville then ns.Villes.Update(dt) end

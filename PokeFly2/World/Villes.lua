@@ -20,148 +20,148 @@ local D = {
     name = "Bourg Palette", subtitle = "Là où tout commence", lv = { 2, 6 }, ciel = "plaines",
     desc = "Ta maison, le laboratoire du Prof. Chen et la première route.",
     w = { Normal = 5, Flying = 4, Bug = 2, Grass = 1 }, sig = { 16, 19, 21, 161, 163, 263, 276, 10, 13 },
-    gens = { "Maman|Repose-toi un peu, mon trésor.", "Sœur de Sacha|Sacha est parti en courant, comme toujours.|Suis la route du nord : Argenta est au bout !" },
-    panneau = "Bourg Palette : la couleur du départ. Au nord, Argenta et sa première arène.",
-    tr = { "Rival Sacha|5||Mon Pokémon est plus fort que le tien, regarde !|1", "Gamin Hugo|4|19,16|J'ai trouvé mes Pokémon dans ces hautes herbes !" },
+    gens = { "Maman|Repose-toi un peu, mon trésor. Tu as mis un slip propre, au moins ?", "Sœur de Sacha|Sacha est parti en courant. Il a oublié ses Poké Balls, son sac et sa dignité.|Suis la route du nord : Argenta est au bout !" },
+    panneau = "Bourg Palette : quatre maisons, zéro embouteillage. Au nord, Argenta et sa première arène.",
+    tr = { "Rival Sacha|5||Mon Pokémon est plus fort que le tien, regarde !|1", "Gamin Hugo|4|19,16|Le short, c'est un mode de vie. Zéro genou bridé, cent pour cent liberté !" },
   },
   argenta = {
     name = "Argenta", subtitle = "La ville au pied des falaises", lv = { 5, 12 }, badge = 1, ciel = "plaines",
     desc = "Le musée des fossiles et l'arène Roche de Pierre.",
     w = { Normal = 3, Bug = 3, Rock = 3, Flying = 2, Poison = 1 }, sig = { 10, 13, 25, 27, 32, 29, 74, 46, 56 },
-    gens = { "Guide du musée|Nos fossiles ont des millions d'années.|À Cramois'Île, un laboratoire les étudie.", "Grimpeur|Les falaises du nord ? Personne n'est jamais passé.",
-      "Fillette|Les Pokémon Eau et Plante font très mal à ceux de Pierre !", "Jardinier|Appuie sur F devant un Pokémon sauvage : tu lances une Ball sans combattre." },
+    gens = { "Guide du musée|Nos fossiles ont des millions d'années. Comme mon ordinateur.|À Cramois'Île, un laboratoire les étudie. Les fossiles, pas mon ordinateur.", "Grimpeur|Avant, j'étais aventurier comme toi. Puis j'ai marché pieds nus sur un Racaillou.|Les falaises du nord ? Personne n'est jamais passé.",
+      "Fillette|Six-sept ! ... Quoi ? C'est le numéro de ma rue.|Et sinon, l'Eau et la Plante font très mal aux Pokémon de Pierre !", "Jardinier|Appuie sur F pour rendre hommage. Ah non, pardon : ici, F lance une Ball sans combattre !" },
     panneau = "Argenta : la ville grise comme la pierre. Sud : Bourg Palette. Est : Azuria.",
-    tr = { "Scout Rémi|7|10,13,16|Les insectes grandissent vite, tu vas voir !", "Fillette Lila|6|39,19|Mon Rondoudou chante si bien !", "Montagnard Gus|11|74,95|Solide comme la roche !", "Gamin Théo|12|21,27,56|Azuria est juste derrière moi !" },
+    tr = { "Scout Rémi|7|10,13,16|Mon Chenipan vaut mieux que ta voiture !", "Fillette Lila|6|39,19|Mon Rondoudou chante si bien que je n'ai jamais entendu la fin !", "Montagnard Gus|11|74,95|Mon caillou s'appelle Kevin. Kevin est en colère.", "Gamin Théo|12|21,27,56|Azuria est juste derrière moi !" },
   },
   azuria = {
     name = "Azuria", subtitle = "La ville au bord de l'eau", lv = { 10, 18 }, badge = 2, ciel = "littoral",
     desc = "Ses deux étangs, son magasin de vélos et l'arène Eau d'Ondine.",
     w = { Water = 4, Grass = 2, Normal = 2, Bug = 1, Psychic = 1 }, sig = { 43, 69, 60, 54, 118, 63, 48, 72, 283 },
-    gens = { "Nageuse|Ondine s'entraîne tous les matins dans la baie.", "Pêcheur|L'électricité et les plantes : voilà ce que craint un Pokémon Eau.", "Vendeur de vélos|Un vélo coûte 1 000 000 P$. Maintiens plutôt Maj pour courir, c'est gratuit !" },
+    gens = { "Nageuse|Ondine s'entraîne tous les matins dans la baie.|Moi, je fais la planche. C'est aussi un sport.", "Pêcheur|J'ai attrapé 412 Magicarpe. Non, je n'ai pas de problème.|Un Pokémon Eau craint l'électricité et les plantes. Moi, je crains ma femme : il est tard.", "Vendeur de vélos|Un vélo coûte 1 000 000 P$. Je n'en ai jamais vendu un seul. Je ne comprends pas.|Maintiens plutôt Maj pour courir, c'est gratuit !" },
     panneau = "Azuria : la ville aux reflets bleus. Ouest : Argenta. Sud : Carmin sur Mer.",
-    tr = { "Nageur Noé|14|72,118|L'eau est bonne, le combat aussi !", "Pique-niqueuse Anna|15|43,69,39|On joue après le goûter !", "Rocket Nina|16|23,41,109|La Team Rocket prend ce qu'elle veut !", "Campeur Paul|17|27,56,58|Le port est au bout de cette route." },
+    tr = { "Nageur Noé|14|72,118|L'eau est bonne, le combat aussi !", "Pique-niqueuse Anna|15|43,69,39|On m'avait promis un gâteau à la fin. Je l'attends toujours !", "Rocket Nina|16|23,41,109|Préparez-vous à... euh... C'était quoi, la suite, déjà ?", "Campeur Paul|17|27,56,58|Le port est au bout de cette route." },
   },
   carmin = {
     name = "Carmin sur Mer", subtitle = "Le port de Kanto", lv = { 14, 22 }, badge = 3, ciel = "littoral",
     desc = "Le port, le bateau pour Hoenn et l'arène Électrik de Major Bob.",
     w = { Electric = 2, Normal = 3, Water = 3, Ground = 2, Flying = 1 }, sig = { 50, 96, 52, 83, 100, 72, 98, 278, 81 },
-    gens = { "Vieux marin|Le capitaine du port t'emmène à Hoenn dès que tu as 3 badges.", "Présidente du fan-club|Mon Feunard est le plus beau du monde ! Le tien est joli aussi.", "Docker|Les Pokémon Sol ne craignent pas du tout la foudre de Major Bob." },
+    gens = { "Vieux marin|Le capitaine t'emmène à Hoenn dès que tu as 3 badges.|Avec un Pokémon qui connaît Surf en tête d'équipe, tu peux aussi barboter dans le port. Mets-toi au bord et appuie sur E !", "Présidente du fan-club|Mon Feunard est le plus beau du monde ! J'ai 4 000 photos. Assieds-toi, ça va durer trois heures.|... Tu es encore là ? Personne n'était jamais resté.", "Docker|Le port, c'est 10 % de muscles et 90 % de « t'as pas vu mon gant ? ».|Les Pokémon Sol ne craignent pas du tout la foudre de Major Bob." },
     panneau = "Carmin sur Mer : le port des départs. Nord : Azuria. Ouest : Céladopole. Quai : bateau pour Hoenn.",
-    tr = { "Marin Yann|19|72,66,98|Je rentre d'un long voyage !", "Ingénieur Max|20|81,100|Attention aux étincelles !", "Dompteur Axel|21|58,77|Mes Pokémon n'obéissent qu'à moi !", "Rocket Igor|22|24,42,110|Le Casino de Céladopole est à nous !" },
+    tr = { "Marin Yann|19|72,66,98|Six mois en mer ! J'ai oublié comment marchent les escaliers !", "Ingénieur Max|20|81,100|As-tu essayé de l'éteindre et de le rallumer ?", "Dompteur Axel|21|58,77|Mes Pokémon n'obéissent qu'à moi ! Assis ! ... Assis ! ... S'il te plaît ?", "Rocket Igor|22|24,42,110|Le Casino de Céladopole est à nous !" },
   },
   celadopole = {
     name = "Céladopole", subtitle = "La grande ville fleurie", lv = { 18, 27 }, badge = 4, ciel = "plaines",
     desc = "Le Grand Magasin, le Casino, la fontaine et l'arène Plante d'Erika.",
     w = { Grass = 3, Normal = 3, Fire = 2, Poison = 2, Psychic = 1 }, sig = { 43, 37, 58, 52, 96, 102, 114, 133, 315 },
-    gens = { "Joueur|Je perds, je perds... et un type en noir garde toujours le fond de la salle.",
-      "Vieille dame|Feu, Glace, Vol, Poison et Insecte : Erika les redoute tous.", "Collégien|Un Pokémon sauvage craintif s'enfuit si tu cours vers lui." },
+    gens = { "Joueur|J'ai investi toutes mes économies dans des Magicarpe en or. Ça va monter. Forcément.|Au fait, un type en noir garde toujours le fond de la salle. Sûrement un fan de rideaux.",
+      "Vieille dame|De mon temps, il n'y avait que 151 Pokémon, et on marchait 40 bornes pour les voir. Sous la neige. En montée. Dans les deux sens.|Erika redoute le Feu, la Glace, le Vol, le Poison et l'Insecte.", "Collégien|J'ai rendez-vous avec mon destin, mais j'ai contrôle de maths.|Un Pokémon sauvage craintif s'enfuit si tu cours vers lui. Comme moi devant les maths." },
     panneau = "Céladopole : la ville qui sent bon. Est : Carmin sur Mer. Sud : Parmanie.",
-    tr = { "Rival Sacha|24||Tu as trois badges ? Moi aussi ! En garde !|2", "Jeune fille Flore|25|44,70,315|Tu aimes le parfum de mes fleurs ?", "Motard Rocco|26|109,88,110|Dégage la route !", "Rocket Lola|27|20,24,42|Tu as vu notre cachette ? Dommage pour toi." },
+    tr = { "Rival Sacha|24||Tu as trois badges ? Moi aussi ! En garde !|2", "Jeune fille Flore|25|44,70,315|Tu aimes le parfum de mes fleurs ?", "Motard Rocco|26|109,88,110|Ma moto est en panne, alors je fais le bruit avec la bouche. VROUM !", "Rocket Lola|27|20,24,42|Tu n'as rien vu. Surtout pas le bouton derrière l'affiche. Zut." },
   },
   parmanie = {
     name = "Parmanie", subtitle = "La ville du Parc Safari", lv = { 24, 36 }, badge = 5, ciel = "foret",
     desc = "Les étangs du Parc Safari et l'arène Poison de Koga.",
     w = { Normal = 3, Bug = 2, Poison = 3, Grass = 2, Water = 1 }, sig = { 48, 111, 113, 115, 123, 127, 128, 84, 203 },
-    gens = { "Vieux ninja|Koga empoisonne et disparaît. Emporte des Total Soin !", "Gardien du Safari|Nos hautes herbes cachent des espèces rares.|Les Pokémon endormis se laissent mieux attraper." },
+    gens = { "Vieux ninja|Je suis invisible. ... Tu me vois ? Non, tu ne me vois pas.|Koga empoisonne et disparaît. Emporte des Total Soin !", "Gardien du Safari|Interdit de nourrir les Pokémon. Interdit de nourrir les gardiens aussi, mais là, c'est négociable.|Les Pokémon endormis se laissent mieux attraper." },
     panneau = "Parmanie : la ville du poison et des fleurs. Nord : Céladopole. Est : Safrania.",
-    tr = { "Jongleur Dali|30|96,64,122|Regarde bien mes mains... perdu !", "Ornithologue Luc|31|17,22,84|Le ciel est à nous !", "Ninja Aya|33|49,89,42|Tu ne m'avais pas vue, avoue.", "Motard Zack|34|110,89|Vroum !" },
+    tr = { "Jongleur Dali|30|96,64,122|Regarde bien mes mains... perdu !", "Ornithologue Luc|31|17,22,84|Le ciel est à nous !", "Ninja Aya|33|49,89,42|Je suis dans l'ombre depuis trois heures. J'ai une crampe. En garde !", "Motard Zack|34|110,89|Vroum ! Vroum ! ... Voilà, c'est tout ce que j'avais préparé." },
   },
   safrania = {
     name = "Safrania", subtitle = "La capitale de Kanto", lv = { 30, 40 }, badge = 6, ciel = "plaines",
     desc = "La tour Sylphe SARL, le Dojo et l'arène Psy de Morgane.",
     w = { Psychic = 3, Normal = 3, Electric = 2, Fighting = 2, Flying = 1 }, sig = { 64, 96, 122, 125, 53, 57, 67, 280, 307 },
-    gens = { "Maître du Dojo|Le corps d'abord, l'esprit ensuite !", "Employée Sylphe|Nous avons inventé la Master Ball.|La Team Rocket rôde encore autour de la tour..." },
+    gens = { "Maître du Dojo|Mon maître ne faisait pas de pompes : il repoussait la planète.|Le corps d'abord, l'esprit ensuite, et le goûter à seize heures !", "Employée Sylphe|Nous avons inventé la Master Ball. Et la réunion de deux heures qui aurait pu être un message.|La Team Rocket rôde encore autour de la tour... Il y a un imposteur parmi nous." },
     panneau = "Safrania : la ville dorée. Ouest : Parmanie. Sud : Cramois'Île.",
-    tr = { "Karatéka Ken|36|57,67,297|Osu !", "Scientifique Édouard|37|82,101,137|Simple expérience, ne crains rien.", "Rocket Boris|38|110,24,97|Giovanni t'attend, gamin !", "Médium Solène|39|64,97,281|Je savais déjà que tu viendrais." },
+    tr = { "Karatéka Ken|36|57,67,297|Bas, avant, poing ! ... Pourquoi rien ne sort de mes mains ?!", "Scientifique Édouard|37|82,101,137|Ton niveau de puissance est de... attends, mon appareil vient d'exploser.", "Rocket Boris|38|110,24,97|Le patron m'a dit : « Pas de témoins. » J'ai compris : « Pas de tétines. » Bref, en garde !", "Médium Solène|39|64,97,281|Je savais déjà que tu dirais ça. ... Tu n'as rien dit ? Je le savais aussi." },
   },
   cramoisile = {
     name = "Cramois'Île", subtitle = "L'île au volcan", lv = { 34, 44 }, badge = 7, ciel = "littoral",
     desc = "Le Labo des Fossiles, la mare de lave et l'arène Feu d'Auguste.",
     w = { Fire = 5, Water = 3, Ground = 1, Rock = 1 }, sig = { 58, 77, 126, 218, 72, 90, 116, 120, 322 },
-    gens = { "Chercheuse|Nous redonnons vie aux Pokémon fossiles, petit à petit.", "Baigneur|Eau, Roche et Sol : avec ça, Auguste fond comme neige au soleil." },
+    gens = { "Chercheuse|On ressuscite des créatures préhistoriques sur une île isolée. Qu'est-ce qui pourrait mal se passer ?|Non, sérieusement : c'est très encadré. Il y a même une barrière.", "Baigneur|Le sable fume, le volcan gronde, mes tongs fondent. Tout va très bien.|Contre Auguste : Eau, Roche et Sol." },
     panneau = "Cramois'Île : l'île au feu ardent. Nord : Safrania. Ouest : Jadielle.",
-    tr = { "Nageuse Marine|40|73,119,121|J'ai nagé depuis Carmin !", "Cracheur de feu Pyro|41|78,126|Ça va chauffer !", "Scientifique Irène|42|139,141|Ces fossiles sont bien vivants !", "Dresseuse Maya|43|59,62,97|Giovanni est revenu à Jadielle, on dirait..." },
+    tr = { "Nageuse Marine|40|73,119,121|J'ai nagé depuis Carmin ! Il y avait un bateau ? Comment ça, il y avait un bateau ?!", "Cracheur de feu Pyro|41|78,126|Je crache du feu depuis que j'ai goûté la sauce de ma tante !", "Scientifique Irène|42|139,141|Il a 65 millions d'années et il court plus vite que moi !", "Dresseuse Maya|43|59,62,97|Giovanni est revenu à Jadielle, on dirait..." },
   },
   jadielle = {
     name = "Jadielle", subtitle = "La dernière arène", lv = { 38, 48 }, badge = 8, ciel = "plaines",
     desc = "L'École de dresseurs et l'arène Sol de Giovanni. La Ligue est au nord.",
     w = { Normal = 3, Ground = 3, Poison = 2, Fighting = 2, Dragon = 1 }, sig = { 20, 22, 57, 34, 31, 51, 105, 112, 123 },
-    gens = { "Vieil homme|Laisse-moi boire mon café avant de partir...", "Maîtresse d'école|Eau, Plante et Glace battent le Sol. C'est au programme !", "Écolier|Le patron de la Team Rocket serait champion d'arène ? Impossible !",
-      "Voisine|Avec tes 8 badges, prends la route du nord jusqu'à la Ligue.", "Papi|L'arène était fermée depuis des années. Elle vient de rouvrir." },
+    gens = { "Vieil homme|On ne passe pas ! ... Enfin si, maintenant ça va, j'ai bu mon café.|Tu n'imagines pas ce que je suis capable de faire sans mon café.", "Maîtresse d'école|Silence au fond ! ... Oui, toi, qui lis ce dialogue !|Eau, Plante et Glace battent le Sol. Ce sera à l'interro.", "Écolier|Un Méga-Dracaufeu se cache sous le camion du port. C'est le cousin du voisin de mon frère qui l'a dit !|Le patron de la Team Rocket, champion d'arène ? Là, par contre, c'est n'importe quoi.",
+      "Voisine|Avec tes 8 badges, prends la route du nord jusqu'à la Ligue.", "Papi|C'est risqué de partir tout seul ! Tiens, prends... ah non, ça, c'est mon sandwich.|L'arène était fermée depuis des années. Elle vient de rouvrir." },
     panneau = "Jadielle : la ville toujours verte. Est : Cramois'Île. Nord : la Ligue Pokémon.",
-    tr = { "Topdresseuse Inès|46|103,59,130|Tu vises la Ligue ? Moi aussi.", "Rocket d'élite Sven|47|34,112,110|Personne n'approche le patron !", "Rival Sacha|49||Plus qu'une étape avant la Ligue. Montre-moi tout !|3", "Topdresseur Marc|50|65,68,143|Voici la dernière épreuve avant la Ligue !" },
+    tr = { "Topdresseuse Inès|46|103,59,130|Le plan était parfait. Puis mon coéquipier a foncé tout seul en criant son prénom.", "Rocket d'élite Sven|47|34,112,110|Personne n'approche le patron ! Il essaie sa nouvelle perruque... Oublie ce que je viens de dire.", "Rival Sacha|49||Plus qu'une étape avant la Ligue. Montre-moi tout !|3", "Topdresseur Marc|50|65,68,143|Voici la dernière épreuve avant la Ligue !" },
   },
   bourgenvol = {
     name = "Bourg-en-Vol", subtitle = "Le départ de Hoenn", lv = { 4, 9 }, ciel = "plaines",
     desc = "Le laboratoire du Prof. Seko et le quai du bateau pour Kanto.",
     w = { Normal = 4, Bug = 3, Water = 2, Dark = 1 }, sig = { 261, 263, 265, 270, 273, 276, 278, 283 },
-    gens = { "Maman|Repose-toi un peu, mon trésor.", "Flora|Papa étudie les Pokémon dans la nature, jamais à son bureau !", "Voisin|La route du nord mène à Mérouville et à la première arène de Hoenn." },
+    gens = { "Maman|On est passés par le camion de déménagement, tu te souviens ? Tu étais dans un carton.|Repose-toi un peu, mon trésor.", "Flora|Papa étudie les Pokémon dans la nature. Surtout quand ils le poursuivent.|Si tu l'entends crier dans les buissons, c'est normal, c'est mardi.", "Voisin|Ici, il y a beaucoup d'eau. Certains disent même : trop d'eau. Sept sur dix.|La route du nord mène à Mérouville et à la première arène de Hoenn." },
     panneau = "Bourg-en-Vol : la ville aux couleurs douces. Au nord, Mérouville. Quai : bateau pour Kanto.",
-    tr = { "Flora|8|270,273,255|Je vais te montrer comment on se bat à Hoenn !", "Gamin Tim|8|263,276|J'ai couru tout le chemin !" },
+    tr = { "Flora|8|270,273,255|Je vais te montrer comment on se bat à Hoenn !", "Gamin Tim|8|263,276|J'ai couru tout le chemin en criant ! Maman dit que c'est un talent !" },
   },
   merouville = {
     name = "Mérouville", subtitle = "La ville de la nature", lv = { 7, 14 }, badge = 1, ciel = "plaines",
     desc = "L'École de Dresseurs, Devon SARL et l'arène Roche de Roxanne.",
     w = { Bug = 3, Grass = 3, Normal = 3, Flying = 1 }, sig = { 265, 285, 276, 287, 290, 293, 273, 299 },
-    gens = { "Professeure|Roxanne a été ma meilleure élève.|Plante et Eau : deux leçons suffisent contre la Roche.", "Coupeur de bois|La forêt autour de la ville est trop dense, reste sur la route.", "Grand-père|Les Pokémon marqués [SHINY] sont très rares. Ne les laisse pas filer !", "Ingénieure Devon|La Team Aqua a tenté de voler nos plans !" },
+    gens = { "Professeure|Roxanne a été ma meilleure élève. Elle corrigeait MES copies.|Plante et Eau : deux leçons suffisent contre la Roche.", "Coupeur de bois|J'ai parlé à un arbre, ce matin. Il ne m'a pas coupé la parole. Moi, par contre...|La forêt est trop dense, reste sur la route.", "Grand-père|Beau Pokémon. Très brillant. Beaucoup rare. Ouah.|Si tu vois la marque [SHINY], ne le laisse surtout pas filer !", "Ingénieure Devon|La Team Aqua a tenté de voler nos plans ! Heureusement, ils ont pris le menu de la cantine." },
     panneau = "Mérouville : la nature et la science. Sud : Bourg-en-Vol. Est : Myokara.",
-    tr = { "Scout Zoé|10|265,290|Tous en formation !", "Écolier Jules|11|280,263|J'ai révisé toute la nuit.", "Sbire Aqua|13|261,318|La mer recouvrira tout !", "Pêcheur Ivo|14|129,129,130|Le dernier va te surprendre." },
+    tr = { "Scout Zoé|10|265,290|Tous en formation ! Non, Chenipotte, la formation, pas la collation !", "Écolier Jules|11|280,263|J'ai révisé toute la nuit ! ... Le mauvais chapitre.", "Sbire Aqua|13|261,318|Nous allons agrandir la mer ! Pourquoi ? ... Personne n'a jamais posé la question !", "Pêcheur Ivo|14|129,129,130|Magicarpe ! Magicarpe ! Et pour finir... surprise !" },
   },
   myokara = {
     name = "Myokara", subtitle = "L'île des pêcheurs", lv = { 11, 18 }, badge = 2, ciel = "littoral",
     desc = "Les plages, le ponton et l'arène Combat de Bastien.",
     w = { Water = 5, Fighting = 2, Rock = 1, Flying = 1 }, sig = { 72, 278, 296, 304, 302, 303, 116, 120, 320 },
-    gens = { "Surfeuse|Bastien surfe avant chaque combat. Vol et Psy le déséquilibrent !", "Pêcheur|Au bout du ponton, on attrape des Magicarpe... et encore des Magicarpe." },
+    gens = { "Surfeuse|La vague, tu ne la prends pas : c'est elle qui te prend. Puis elle te recrache, avec du sable partout.|Avec Surf sur ton premier Pokémon, va au bord de l'eau et appuie sur E. Frisson garanti !", "Pêcheur|Donne un Magicarpe à quelqu'un, il mangera un jour. Enfin non : c'est surtout des arêtes.|Contre Bastien, prends du Vol ou du Psy." },
     panneau = "Myokara : une île dans le bleu. Ouest : Mérouville. Nord : Lavandia.",
-    tr = { "Nageur Tom|15|72,129,278|La mer est notre terrain !", "Karatéka Ryu|16|66,296|Mes poings parlent pour moi !", "Sbire Aqua|18|318,261,41|Laisse passer la Team Aqua !", "Touriste Emma|18|298,300,333|Quel paysage ! Et quel combat !" },
+    tr = { "Nageur Tom|15|72,129,278|J'ai de l'eau dans l'oreille depuis 2004 !", "Karatéka Ryu|16|66,296|Mes poings parlent pour moi ! Ils ont un léger accent !", "Sbire Aqua|18|318,261,41|Laisse passer la Team Aqua !", "Touriste Emma|18|298,300,333|J'ai perdu mon groupe, ma carte et mon chapeau. Meilleures vacances de ma vie !" },
   },
   lavandia = {
     name = "Lavandia", subtitle = "La ville lumière", lv = { 15, 22 }, badge = 3, ciel = "plaines",
     desc = "Le Casino, les Cycles Roger, la fontaine et l'arène Électrik de Voltère.",
     w = { Electric = 4, Normal = 3, Poison = 2, Grass = 1 }, sig = { 81, 100, 309, 311, 312, 316, 263, 315, 43 },
-    gens = { "Croupier|La chance sourit à ceux qui ont une équipe soignée.", "Roger|Pédale, pédale ! Ou maintiens Maj pour courir.", "Musicienne|Voltère rit toujours, même quand il perd. Ça arrive si tu as un Pokémon Sol !", "Enfant|J'ai vu un Dynavolt dans les herbes du nord !", "Cuisinier|Sud : la mer. Nord : la montagne et le feu." },
+    gens = { "Croupier|La maison gagne toujours. Sauf ma maison à moi : là, c'est le chat.|Passe au Centre avant l'arène, la chance sourit aux équipes soignées.", "Roger|Mes vélos sont si rapides qu'ils arrivent avant d'être partis !|Pédale, pédale ! Ou maintiens Maj pour courir.", "Musicienne|Je ne te laisserai jamais tomber. Enfin... sauf si tu joues faux.|Voltère rit même quand il perd. Ça arrive si tu as un Pokémon Sol !", "Enfant|Tu viens de penser au Jeu. Moi aussi. On a perdu tous les deux.|Et j'ai vu un Dynavolt dans les herbes du nord !", "Cuisinier|Ma recette secrète ? Du beurre. Puis du beurre. Et pour l'équilibre : du beurre.|Sud : la mer. Nord : la montagne et le feu." },
     panneau = "Lavandia : la ville où la lumière ne s'éteint jamais. Sud : Myokara. Nord : Vermilava.",
-    tr = { "Guitariste Kirk|19|309,100|Écoute ce riff !", "Cycliste Anaïs|20|309,276|Personne ne me dépasse !", "Sbire Magma|22|322,261,109|La Team Magma fera grandir la terre !", "Campeuse Jade|22|325,285,27|La route monte, prends des forces." },
+    tr = { "Guitariste Kirk|19|309,100|Écoute ce riff ! ... Attends, je branche. ... Attends, je m'accorde.", "Cycliste Anaïs|20|309,276|Personne ne me dépasse ! Normal, je roule au milieu !", "Sbire Magma|22|322,261,109|Aqua veut plus de mer, nous, plus de terre. On aurait pu se mettre d'accord sur une plage...", "Campeuse Jade|22|325,285,27|La route monte, prends des forces." },
   },
   vermilava = {
     name = "Vermilava", subtitle = "Les sources chaudes", lv = { 19, 27 }, badge = 4, ciel = "volcan2",
     desc = "Les bains chauds de la montagne et l'arène Feu d'Adriane.",
     w = { Fire = 4, Rock = 3, Ground = 3, Fighting = 1 }, sig = { 322, 324, 74, 66, 218, 325, 327, 331, 88 },
-    gens = { "Patronne de la pension|Un bain chaud et au lit ! Les sources soignent la fatigue.", "Mamie|Adriane est jeune, mais son feu brûle fort. L'Eau et le Sol l'éteignent." },
+    gens = { "Patronne de la pension|Bain chaud : 10 P$. Bain tiède : 15 P$. L'eau tiède, ici, c'est un produit de luxe.|Les sources soignent la fatigue. Pas les courbatures de l'ego.", "Mamie|Je suis dans ce bain depuis 1987. Mes doigts ont la forme de raisins secs.|Adriane brûle fort. L'Eau et le Sol l'éteignent." },
     panneau = "Vermilava : la ville des sources chaudes. Sud : Lavandia. Ouest : Clémenti-Ville.",
-    tr = { "Montagnard Léon|23|74,66,304|La montagne, c'est ma maison !", "Sbire Magma|25|322,323,42|Le volcan se réveillera !", "Dompteuse Olga|26|327,228|Saute, Spinda !", "Ranger Éric|27|332,324,207|Le désert n'est pas loin. Bois de l'eau !" },
+    tr = { "Montagnard Léon|23|74,66,304|La montagne, ça vous gagne ! Moi, elle m'a surtout gagné les genoux !", "Sbire Magma|25|322,323,42|Chut ! Le volcan dort. ... AU COMBAT ! ... Oups.", "Dompteuse Olga|26|327,228|Saute, Spinda ! ... À gauche ! ... L'autre gauche !", "Ranger Éric|27|332,324,207|Le désert n'est pas loin. Bois de l'eau !" },
   },
   clementi = {
     name = "Clémenti-Ville", subtitle = "La ville tranquille", lv = { 22, 30 }, badge = 5, ciel = "foret",
     desc = "Ses deux étangs et l'arène Normal de Norman.",
     w = { Normal = 4, Grass = 2, Water = 2, Bug = 2 }, sig = { 263, 264, 270, 283, 288, 183, 300, 293, 161 },
-    gens = { "Jardinière|Les étangs attirent les Pokémon Eau au petit matin.", "Ancien champion|Norman est patient. Un bon Pokémon Combat change tout.", "Petit frère|Je veux devenir aussi fort que Norman !" },
+    gens = { "Jardinière|Je parle à mes tomates tous les jours. Hier, l'une d'elles a répondu. C'était un Mystherbe.|Les étangs attirent les Pokémon Eau.", "Ancien champion|Avant, tout ça, c'était des champs. Et c'est toujours des champs, d'ailleurs.|Norman est patient. Un bon Pokémon Combat change tout.", "Petit frère|Quand je serai grand, je serai un Ronflex. C'est décidé.|Ou aussi fort que Norman. On verra." },
     panneau = "Clémenti-Ville : un pas vers l'harmonie. Est : Vermilava. Nord : Cimetronelle.",
-    tr = { "Gentleman Henri|27|262,209|Un duel, avec élégance.", "Ornithologue Cléa|28|277,279|Regarde-les planer !", "Entomologiste Max|29|267,269,291|Trois mues plus tard...", "Ranger Nadia|30|286,272|La forêt te jauge." },
+    tr = { "Gentleman Henri|27|262,209|Un duel, avec élégance. Tenez donc ma canne. Non, l'autre bout.", "Ornithologue Cléa|28|277,279|Est-ce que c'est... un papillon ? Ah non, c'est un Goélise.", "Entomologiste Max|29|267,269,291|J'ai 800 insectes dans ma chambre. Je dors dans le couloir.", "Ranger Nadia|30|286,272|La forêt te jauge." },
   },
   cimetronelle = {
     name = "Cimetronelle", subtitle = "Les cabanes dans la jungle", lv = { 25, 34 }, badge = 6, ciel = "jungle",
     desc = "Des maisons sur pilotis, l'Institut Météo et l'arène Vol d'Alizée.",
     w = { Grass = 4, Flying = 3, Bug = 3, Water = 1 }, sig = { 357, 352, 273, 274, 43, 44, 285, 333, 214 },
-    gens = { "Enfant des arbres|On dort mieux à l'abri des hautes herbes !", "Tisserande|Alizée vole avec ses Pokémon. La foudre et la glace les font tomber.", "Chasseur|Un Kecleon se cache peut-être juste devant toi...", "Grand-mère|La pluie ? Elle ne dure jamais, ici.", "Guide|Est : la côte, puis Algatia.", "Météorologue|Nous suivons un Pokémon qui change avec le temps : Morphéo." },
+    gens = { "Enfant des arbres|J'habite dans un arbre. Quand il y a du vent, c'est gratuit, j'ai le manège.|On dort mieux à l'abri des hautes herbes !", "Tisserande|Alizée vole avec ses Pokémon. La foudre et la glace les font tomber.", "Chasseur|J'ai cherché un Kecleon pendant huit jours. Il était sur mon chapeau.", "Grand-mère|J'ai fait le ménage dans ma cabane : j'ai retrouvé 1998.|La pluie ? Elle ne dure jamais, ici.", "Guide|Est : la côte, puis Algatia.", "Météorologue|Demain : soleil, ou pluie, ou les deux, ou rien. Je suis sûre de moi à cent pour cent.|Nous suivons Morphéo, qui change avec le temps." },
     panneau = "Cimetronelle : la ville dans les arbres. Sud : Clémenti-Ville. Est : Algatia.",
-    tr = { "Ranger Samuel|31|274,331,286|Marche sans bruit.", "Ninja Kenji|32|291,89|Je suis là depuis le début.", "Sbire Aqua|33|319,262,42|L'Institut Météo sera à nous !", "Ornithologue Ella|34|279,227,277|Le vent tourne en ma faveur !" },
+    tr = { "Ranger Samuel|31|274,331,286|Marche sans bruit. ... CRAC. ... Bon. Tant pis pour l'effet de surprise.", "Ninja Kenji|32|291,89|Je suis là depuis le début. Du jeu. Personne ne m'a jamais parlé.", "Sbire Aqua|33|319,262,42|L'Institut Météo sera à nous !", "Ornithologue Ella|34|279,227,277|Le vent tourne en ma faveur ! Aïe, ma coiffure !" },
   },
   algatia = {
     name = "Algatia", subtitle = "Vers les étoiles", lv = { 30, 41 }, badge = 7, ciel = "littoral",
     desc = "Le Centre Spatial et sa fusée, et l'arène Psy de Lévy et Tatia.",
     w = { Water = 3, Psychic = 3, Electric = 1, Flying = 2, Steel = 1 }, sig = { 72, 278, 279, 320, 343, 337, 338, 177, 302 },
-    gens = { "Astronome|Lunatone et Solaroc seraient tombés du ciel.", "Jumelle|Lévy et Tatia pensent en même temps ! Ténèbres et Spectre les troublent.", "Ingénieur spatial|Décollage dans... un certain temps. La fusée est presque prête !" },
+    gens = { "Astronome|J'ai calculé le sens de la vie : 42. Malheureusement, j'ai perdu la feuille avec la question.|Lunatone et Solaroc, eux, seraient tombés du ciel.", "Jumelle|Avec ma sœur, on finit toujours les phrases de... ... Ah. Elle est partie aux toilettes.|Lévy et Tatia craignent les Ténèbres et les Spectres.", "Ingénieur spatial|Allô, la Terre ? On a un problème : quelqu'un a garé un Ronflex sur le pas de tir.|Décollage dans... un certain temps." },
     panneau = "Algatia : plus près des étoiles. Ouest : Cimetronelle. Sud : Atalanopolis.",
-    tr = { "Nageuse Rosa|38|73,320,279|Deux heures que je nage !", "Scientifique Guy|39|82,344|3, 2, 1... combat !", "Sbire Magma d'élite|40|323,262,110|La fusée fera exploser le volcan !", "Plongeur Raph|41|171,321|La cité d'Atalanopolis est plus bas." },
+    tr = { "Nageuse Rosa|38|73,320,279|Deux heures que je nage ! ... Je cherchais juste les vestiaires.", "Scientifique Guy|39|82,344|3, 2, 1... Attends, on part à zéro ou à un ?", "Sbire Magma d'élite|40|323,262,110|On voulait voler la fusée. Mais il faut le permis.", "Plongeur Raph|41|171,321|La cité d'Atalanopolis est plus bas." },
   },
   atalanopolis = {
     name = "Atalanopolis", subtitle = "La cité dans le cratère", lv = { 34, 45 }, badge = 8, ciel = "celeste",
     desc = "L'arbre sacré, la Caverne Originelle et l'arène Eau de Marc.",
     w = { Water = 4, Psychic = 2, Rock = 2, Dragon = 1, Ice = 1 }, sig = { 73, 320, 321, 370, 369, 366, 117, 184, 349 },
-    gens = { "Historienne|La cité est née de la rencontre de Groudon et de Kyogre.", "Plongeuse|Le champion est un artiste. Plante et Électrik gâchent son spectacle !", "Gardien de la caverne|La Caverne Originelle dort. Ne la réveille pas.|À l'est, la route mène à la Ligue." },
+    gens = { "Historienne|La cité est née d'une dispute entre Groudon et Kyogre. Comme quoi, crier, ça construit.|... Non, en fait, en général, ça ne marche pas.", "Plongeuse|Sous l'eau, personne ne t'entend éternuer.|Le champion est un artiste. Plante et Électrik gâchent son spectacle !", "Gardien de la caverne|Tu ne passeras pas ! ... Désolé, j'ai toujours rêvé de le dire.|La Caverne Originelle dort. À l'est, la route mène à la Ligue." },
     panneau = "Atalanopolis : la cité blanche née de la mer. Nord : Algatia. Est : la Ligue Pokémon.",
-    tr = { "Nageur Ulysse|42|73,130,319|Le cratère cache bien des secrets.", "Dame Élise|43|350,184|Soyez digne de cette cité.", "Topdresseur Alex|44|282,330,306|J'ai mes 8 badges. Et toi ?", "Topdresseuse Lina|45|373,334,350|La Ligue est juste derrière moi !" },
+    tr = { "Nageur Ulysse|42|73,130,319|Le cratère cache bien des secrets. Et mes clés, aussi.", "Dame Élise|43|350,184|Inclinez-vous ! ... Plus bas. ... Voilà, j'ai retrouvé ma boucle d'oreille.", "Topdresseur Alex|44|282,330,306|J'ai mes 8 badges. Et un neuvième que j'ai fabriqué en pâte à sel !", "Topdresseuse Lina|45|373,334,350|La Ligue est juste derrière moi !" },
   },
 }
 V.DATA = D
@@ -234,7 +234,10 @@ end
 -- Ce qu'il faut faire maintenant, dans la ville ou l'on est
 function V.Objectif()
   local W, MON = ns.World3D.worldDef, ns.Mon
-  if W and W.interieur then W = ns.Centre.Origine() W = W and ns.Zones.WORLDS[W.world] end
+  if W and W.interieur then
+    local o = (W.id == "magasin" and ns.Magasin.Origine()) or ((W.id == "maison" or W.id == "chambre") and ns.Maison.Origine()) or ns.Centre.Origine()
+    W = o and ns.Zones.WORLDS[o.world]
+  end
   if not W or not W.ville or not MON.HasStarter() then return nil end
   local b = MON.Badges(W.region == "hoenn" and "hoenn" or nil)
   if W.badge and not b[W.badge] then
@@ -313,7 +316,12 @@ local function Arene(e, W, dx, dy)
 end
 
 function V.Build(e, W, Block)
-  if W.interieur then return ns.Centre.Build(e, W, Block) end
+  if W.interieur then
+    if W.id == "magasin" then return ns.Magasin.Build(e, W, Block) end
+    if W.id == "maison" then return ns.Maison.Build(e, W, Block) end
+    if W.id == "chambre" then return ns.Maison.Chambre(e, W, Block) end
+    return ns.Centre.Build(e, W, Block)
+  end
   local W3, B, S, p, d = ns.World3D, ns.Batiments, ns.M.Shapes, W.plan, D[W.id]
   local c = e.MAP / 2
   V.duel, V.sortie = nil, nil
@@ -326,7 +334,7 @@ function V.Build(e, W, Block)
     local dx, dy = B.Poser(e, b, i, Block)
     if b.t == "cabane" then dy = dy - 14 end -- devant l'escalier
     if b.t == "centre" then ns.Centre.Porte(dx, dy)
-    elseif b.t == "boutique" or b.t == "magasin" then W3.AddService("mart", dx, dy)
+    elseif b.t == "boutique" or b.t == "magasin" then ns.Magasin.Porte(dx, dy, b.n or (b.t == "magasin" and "Grand Magasin" or "Boutique Poké Mart"))
     elseif b.t == "arene" then Arene(e, W, dx, dy)
     elseif b.t == "labo" and not W.badge then
       local n = W.region == "hoenn" and "Professeur Seko" or "Professeur Chen"
@@ -336,8 +344,12 @@ function V.Build(e, W, Block)
     else
       gi = gi + 1
       local g = d.gens[gi] and Split(d.gens[gi], "|")
-      if g and g[1] == "Maman" then W3.AddService("nurse", dx, dy, "Maman")
-      elseif g then Parleur(table.remove(g, 1), g, dx + 22, dy - 14, TEINTES[(gi + W.seed) % #TEINTES + 1]) end
+      local tint = TEINTES[(gi + W.seed) % #TEINTES + 1]
+      if b.t == "maison" or b.t == "cabane" then
+        local resName = g and table.remove(g, 1) or nil
+        ns.Maison.Porte(dx, dy, { nom = b.n, resident = resName, lines = g, isHome = (resName == "Maman"), tint = tint })
+      elseif g and g[1] == "Maman" then W3.AddService("nurse", dx, dy, "Maman")
+      elseif g then Parleur(table.remove(g, 1), g, dx + 22, dy - 14, tint) end
     end
     if b.n then e:AddLabel({ x = b.x, y = dy, alt = b.t == "maison" and 36 or 50, text = b.n, r = 1, g = 0.94, b = 0.78, size = 13, maxDist = 230 }) end
   end
@@ -395,6 +407,8 @@ function V.Build(e, W, Block)
     while e:Terrain(qx, y0) ~= 0 and y0 > qy - 60 do y0 = y0 - 4 end
     S.AddPier(e, qx, y0 + 8, pi, { len = 62, w = 22, lantern = true })
     B.Bateau(e, c + p.bateau[1], min(c + p.bateau[2], y0 - 26))
+    Block(qx, y0 - 23, 14, "pierre", nil, 24, 62, 0) -- seulement utile en surfant : le ponton et la coque sont solides
+    Block(c + p.bateau[1], min(c + p.bateau[2], y0 - 26), 46, "pierre", nil, 92, 30, 0)
     local to = V.BATEAU[W.id]
     if to then
       local ref = { kind = "bateau", name = "Capitaine Briny", to = to, x = qx - 20, y = y0 + 20, r = 26 }
@@ -438,7 +452,12 @@ local function EnForme()
 end
 
 function V.Update(dt)
-  if ns.World3D.worldDef.interieur then return ns.Centre.Update(dt) end
+  local wd = ns.World3D.worldDef
+  if wd and wd.interieur then
+    if wd.id == "magasin" then return ns.Magasin.Update(dt) end
+    if wd.id == "maison" or wd.id == "chambre" then return ns.Maison.Update(dt) end
+    return ns.Centre.Update(dt)
+  end
   local W3, App = ns.World3D, ns.App
   local e, W = W3.e, W3.worldDef
   local c = e.MAP / 2
@@ -484,7 +503,7 @@ function V.Update(dt)
         local k = 705
         if s[1] == "N" then W3.y = c + k elseif s[1] == "S" then W3.y = c - k elseif s[1] == "E" then W3.x = c + k else W3.x = c - k end
         W3.speed, W3.keys = 0, {}
-        App.Dialogue("Garde de la route", "Cette route est fermée. " .. why)
+        App.Dialogue("Garde de la route", { "Halte ! On ne passe pas. J'ai une chaise, un thermos et toute la journée.", why })
       end
       V.cool = 0.8
       return

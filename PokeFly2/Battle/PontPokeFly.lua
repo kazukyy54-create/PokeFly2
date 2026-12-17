@@ -121,6 +121,7 @@ local function StartInPokeFly(opts)
   local po = { region = opts.region == "hoenn" and "hoenn" or nil, idx = opts.gymIdx, legend = kind == "legend" or nil }
   if KIND[kind] == "wild" then
     po.mon = opts.enemyMon
+    po.cheatWildDone = opts.wildRef and opts.wildRef._cheatWildDone or nil
   elseif kind == "trainer" then
     local team = opts.enemyTeam
     -- PokeFly paie « taux x niveau du dernier adversaire » ; PokeFly 2.0 fixe parfois une somme
@@ -139,6 +140,7 @@ local function StartInPokeFly(opts)
     guard:Hide()
     B.active, B.external = false, false
     Pont.error = tostring(err)
+    if PokeFly2DB then PokeFly2DB.erreurCombat = date("%Y-%m-%d %H:%M") .. " " .. Pont.error end -- garde la cause pour pouvoir la corriger
     Toast("La fenêtre de combat PokeFly n'a pas pu s'ouvrir : ancien combat utilisé.")
     return OwnStart(opts)
   end

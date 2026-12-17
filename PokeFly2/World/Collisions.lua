@@ -139,6 +139,15 @@ function K.MoveHero(dt)
   local rx, ry, hit, col, nx, ny = e:ResolveMove(W3.x, W3.y, W3.x + vx * dt, W3.y + vy * dt, HERO_R, true)
   W3.velX, W3.velY = e:Wrap(rx - W3.x) / dt, e:Wrap(ry - W3.y) / dt
   W3.x, W3.y = rx, ry
+  if ns.Surf.on then
+    if hit and not col then ns.Surf.Choc(dt) return end -- la rive : on va descendre
+    ns.Surf.Calme(dt)
+    if ns.Surf.Large(rx, ry) then
+      local c = e.MAP / 2
+      W3.x, W3.y = max(c - 715, min(c + 715, rx)), max(c - 715, min(c + 715, ry))
+      if K.t - (K.large or -9) > 6 then K.large = K.t ns.App.Toast("Le courant est trop fort pour aller plus loin.", 2.6) end
+    end
+  end
   if not hit or not nx then return end
   local into = -(vx * nx + vy * ny) -- vitesse perdue dans l'obstacle
   if into < 30 then return end
@@ -182,7 +191,10 @@ end
 
 function K.PushWild(w, nx, ny, d)
   local e = ns.World3D.e
+  local nage = e.nage
+  e.nage = w.eau or nil
   w.x, w.y = e:ResolveMove(w.x, w.y, w.x + nx * d, w.y + ny * d, 5, true)
+  e.nage = nage
 end
 
 function K.Bodies(dt)

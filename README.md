@@ -1,4 +1,4 @@
-# PokeFly 2.2
+# PokeFly 2.4
 
 Un jeu Pokémon en monde ouvert dans une fenêtre de World of Warcraft (WoW Forever, interface 16001).
 
@@ -14,6 +14,18 @@ Installation à la main : copie le dossier `PokeFly2` dans `World of Warcraft\_f
 - 16 arènes, Ligues de Kanto et de Hoenn, légendaires, 10 chapitres, 3 défis par jour
 - Vue de dessus en style pixel, ou vue 3D (touche V)
 - Combats dans la fenêtre de PokeFly, et sauvegarde commune avec l'addon PokeFly 8.0 s'il est installé
+
+## Nouveautés de la 2.4
+- Surf : mets en tête d'équipe un Pokémon qui connaît Surf, va au bord de l'eau et appuie sur E. Le personnage grimpe sur son dos, et sa place dépend du Pokémon et de sa taille. Il y a des Pokémon sauvages sur l'eau
+- Combats sauvages : corrigés, ils s'ouvrent de nouveau dans la fenêtre de PokeFly
+- 33 nouveaux personnages dessinés, jamais deux pareils au même endroit
+- Répliques refaites dans les 18 villes, avec de l'humour et des clins d'œil
+- « Ta maison » a un étage : une chambre avec lit (il soigne l'équipe), peluches, télé, console et PC
+- CT et CS : un Pokémon n'apprend que les attaques prévues pour son espèce
+
+## Nouveautés de la 2.3
+- Boutiques et maisons à visiter, 50 CT et 8 CS, images des Pokémon refaites
+- Pas d'anti-triche : les équipes ne sont pas vérifiées
 
 ## Nouveautés de la 2.2
 - Les Centres Pokémon se visitent : touche E devant la porte, dans 16 villes et 8 mondes sauvages
